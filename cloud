@@ -1,0 +1,4888 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+		/>
+		<meta name="theme-color" content="#7c3aed" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<meta name="apple-mobile-web-app-title" content="Inside The Box POS" />
+		<title>INSIDE THE BOX — Calculator POS (Cloud Sync)</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+			rel="stylesheet"
+		/>
+		<script src="https://cdn.tailwindcss.com"></script>
+		<script>
+			tailwind.config = {
+				theme: {
+					extend: {
+						fontFamily: {
+							sans: [
+								"Inter",
+								"system-ui",
+								"-apple-system",
+								"sans-serif",
+							],
+						},
+						colors: {
+							lavender: {
+								50: "#f8f7fc",
+								100: "#f1effa",
+								200: "#e4dff5",
+								300: "#cfc6ec",
+							},
+							royal: {
+								500: "#8b5cf6",
+								600: "#7c3aed",
+								700: "#6d28d9",
+							},
+						},
+					},
+				},
+			};
+		</script>
+		<style>
+			* {
+				box-sizing: border-box;
+				-webkit-tap-highlight-color: transparent;
+			}
+			html,
+			body {
+				font-family: "Inter", system-ui, -apple-system, sans-serif;
+				background-color: #f8f7fc;
+				color: #1e1b4b;
+				user-select: none;
+				-webkit-user-select: none;
+				overflow-x: hidden;
+			}
+			input,
+			textarea,
+			select {
+				user-select: text;
+				-webkit-user-select: text;
+			}
+			.keypad-btn {
+				transition: transform 0.08s ease, box-shadow 0.08s ease,
+					background-color 0.12s ease;
+			}
+			.keypad-btn:active {
+				transform: scale(0.95);
+			}
+			@keyframes shakeX {
+				0%,
+				100% {
+					transform: translateX(0);
+				}
+				20%,
+				60% {
+					transform: translateX(-7px);
+				}
+				40%,
+				80% {
+					transform: translateX(7px);
+				}
+			}
+			.animate-shake {
+				animation: shakeX 0.32s ease-in-out;
+			}
+		</style>
+	</head>
+	<body class="min-h-screen flex flex-col bg-[#f8f7fc] text-indigo-950">
+		<!-- ======================================================================= -->
+		<!-- TOP HEADER BAR                                                          -->
+		<!-- ======================================================================= -->
+		<header
+			class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-purple-100 shadow-xs px-3 sm:px-5 py-2.5"
+		>
+			<div
+				class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2"
+			>
+				<!-- Brand Logo & Title (5 Rapid Taps Trigger Admin PIN Modal) -->
+				<div
+					id="brandHeaderTrigger"
+					onclick="handleBrandHeaderTap()"
+					class="flex items-center gap-3 cursor-pointer active:opacity-80"
+				>
+					<div
+						class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-400 flex items-center justify-center text-white text-xl shadow-md shadow-purple-200 shrink-0 relative"
+					>
+						<span>🎁</span>
+						<span class="text-[10px] absolute -top-1 -right-1"
+							>✨</span
+						>
+					</div>
+					<div>
+						<h1
+							class="text-base sm:text-lg font-black tracking-tight text-indigo-950 leading-tight"
+						>
+							INSIDE THE BOX
+						</h1>
+						<p
+							class="text-[11px] sm:text-xs font-medium text-slate-500 leading-tight"
+						>
+							Oval Plaza, Matalam St., GSC •
+							<span class="text-purple-600 font-semibold"
+								>@InsideTheBoxSOX</span
+							>
+						</p>
+					</div>
+				</div>
+
+				<!-- Right Controls: Cloud Sync Pill + Live Clock + Cashier Pill / Lock Admin Button -->
+				<div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
+					<!-- Subtle Cloud Sync Status Pill -->
+					<button
+						id="cloudStatusPill"
+						type="button"
+						onclick="handleCloudPillClick()"
+						class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-slate-100 border border-slate-200 text-slate-600 text-[11px] sm:text-xs font-extrabold transition shadow-xs"
+					>
+						<span id="cloudStatusIcon">☁️</span>
+						<span id="cloudStatusText">Local</span>
+					</button>
+
+					<!-- Live Ticking Clock & Date (Asia/Manila) -->
+					<div
+						class="text-right bg-purple-50/80 border border-purple-100 px-2.5 sm:px-3 py-1.5 rounded-xl"
+					>
+						<div
+							id="liveTime"
+							class="text-xs sm:text-sm font-extrabold text-purple-900 tabular-nums leading-tight"
+						>
+							--:--:-- --
+						</div>
+						<div
+							id="liveDate"
+							class="text-[10px] sm:text-[11px] font-medium text-slate-500 leading-tight"
+						>
+							---
+						</div>
+					</div>
+
+					<!-- Subtle Cashier Locked Pill (Opens Tap-Only PIN Modal) -->
+					<button
+						id="cashierStatusBtn"
+						type="button"
+						onclick="openPinModal('unlock')"
+						class="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-2xl bg-slate-100 hover:bg-purple-100 text-slate-700 hover:text-purple-800 border border-slate-200 text-xs font-extrabold transition shadow-xs active:scale-95"
+					>
+						<span>🔒</span>
+						<span class="hidden sm:inline">Cashier</span>
+					</button>
+
+					<!-- Prominent Lock Admin Button (Visible ONLY when Admin Mode is unlocked) -->
+					<button
+						id="lockAdminBtn"
+						type="button"
+						onclick="lockAdminMode(false)"
+						class="hidden items-center gap-1.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-rose-200 transition active:scale-95"
+					>
+						<span>🔒</span>
+						<span>Lock Admin</span>
+					</button>
+				</div>
+			</div>
+
+			<!-- ADMIN NAVIGATION BAR (Completely Hidden in Cashier Mode) -->
+			<nav
+				id="adminNavBar"
+				class="hidden max-w-7xl mx-auto mt-2.5 pt-2 border-t border-purple-100/80"
+			>
+				<div
+					class="grid grid-cols-4 gap-1.5 sm:gap-2 bg-purple-50 p-1.5 rounded-2xl border border-purple-100"
+				>
+					<button
+						type="button"
+						data-tab="register"
+						onclick="switchTab('register')"
+						class="admin-tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 bg-purple-600 text-white shadow-sm transition"
+					>
+						<span>🧾</span><span>Register</span>
+					</button>
+					<button
+						type="button"
+						data-tab="expenses"
+						onclick="switchTab('expenses')"
+						class="admin-tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-white/70 transition"
+					>
+						<span>💸</span><span>Expenses</span>
+					</button>
+					<button
+						type="button"
+						data-tab="reports"
+						onclick="switchTab('reports')"
+						class="admin-tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-white/70 transition"
+					>
+						<span>📊</span
+						><span class="truncate">Daily Log &amp; Profit</span>
+						<span
+							id="navAuditBadge"
+							class="hidden ml-0.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-black shadow-xs"
+							>0</span
+						>
+					</button>
+					<button
+						type="button"
+						data-tab="settings"
+						onclick="switchTab('settings')"
+						class="admin-tab-btn py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-white/70 transition"
+					>
+						<span>⚙️</span><span>Settings</span>
+					</button>
+				</div>
+			</nav>
+		</header>
+
+		<!-- ======================================================================= -->
+		<!-- MAIN WORKSPACE                                                          -->
+		<!-- ======================================================================= -->
+		<main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 lg:p-5">
+			<!-- ===================================================================== -->
+			<!-- TAB 1: REGISTER SCREEN                                                -->
+			<!-- LEFT COLUMN (md:col-span-6): Sale Summary & Checkout                  -->
+			<!-- RIGHT COLUMN (md:col-span-6): 3 Horizontal Input Cards & Numpad       -->
+			<!-- ===================================================================== -->
+			<section
+				id="view-register"
+				class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
+			>
+				<!-- LEFT COLUMN (md:col-span-6): Sale Summary & Checkout -->
+				<div class="md:col-span-6 flex flex-col gap-3.5">
+					<!-- 1. Dismissible Last Sale Completed Banner -->
+					<div
+						id="lastSaleBanner"
+						class="hidden bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 border border-emerald-200 rounded-3xl p-3.5 shadow-xs"
+					>
+						<div class="flex items-start justify-between gap-2">
+							<div class="flex items-center gap-2.5">
+								<div
+									class="w-9 h-9 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-base font-black shrink-0 shadow-xs"
+								>
+									✓
+								</div>
+								<div>
+									<div
+										class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5 flex-wrap"
+									>
+										<span>Last Sale Completed</span>
+										<span
+											id="lastSaleMethodBadge"
+											class="px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200 text-[11px]"
+											>Cash</span
+										>
+									</div>
+									<div
+										class="text-xs sm:text-sm font-bold text-slate-700 mt-1 flex flex-wrap gap-x-3 gap-y-0.5"
+									>
+										<span
+											>Total:
+											<strong
+												id="lastSaleTotal"
+												class="text-indigo-950"
+												>₱0.00</strong
+											></span
+										>
+										<span
+											>Rendered:
+											<strong
+												id="lastSaleRendered"
+												class="text-sky-700"
+												>₱0.00</strong
+											></span
+										>
+										<span
+											>Change Due:
+											<strong
+												id="lastSaleChange"
+												class="text-emerald-700"
+												>₱0.00</strong
+											></span
+										>
+									</div>
+								</div>
+							</div>
+							<button
+								type="button"
+								onclick="dismissLastSaleBanner()"
+								aria-label="Dismiss banner"
+								class="w-7 h-7 rounded-xl bg-white/80 hover:bg-white text-slate-400 hover:text-slate-700 border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0"
+							>
+								✕
+							</button>
+						</div>
+					</div>
+
+					<!-- 2. Current Sale Tape Card -->
+					<div
+						class="bg-white rounded-3xl border border-purple-100 shadow-sm p-4 flex flex-col"
+					>
+						<div
+							class="flex items-center justify-between pb-2.5 border-b border-purple-50"
+						>
+							<div class="flex items-center gap-2">
+								<span class="text-base">🧾</span>
+								<h2
+									class="text-sm font-extrabold text-indigo-950 uppercase tracking-wide"
+								>
+									Current Sale Tape
+								</h2>
+								<span
+									id="tapeItemCount"
+									class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700"
+									>0 items</span
+								>
+							</div>
+							<button
+								type="button"
+								onclick="clearAllRegister(true)"
+								class="text-xs font-extrabold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-xl transition active:scale-95"
+							>
+								🗑️ Clear
+							</button>
+						</div>
+
+						<div
+							id="saleTapeContainer"
+							class="mt-2.5 max-h-48 sm:max-h-56 overflow-y-auto space-y-1.5 pr-1"
+						>
+							<!-- Populated dynamically -->
+						</div>
+					</div>
+
+					<!-- 3. Automatic Totals Summary Card -->
+					<div
+						class="bg-white rounded-3xl border border-purple-100 shadow-sm p-4 space-y-2.5"
+					>
+						<div
+							class="flex items-center justify-between text-sm font-semibold text-slate-600"
+						>
+							<span>Subtotal</span>
+							<span
+								id="summarySubtotal"
+								class="font-bold text-slate-800 tabular-nums"
+								>₱0.00</span
+							>
+						</div>
+
+						<div
+							class="flex items-center justify-between text-sm font-semibold text-pink-600"
+						>
+							<span id="summaryDiscountLabel"
+								>Discount Applied</span
+							>
+							<span
+								id="summaryDiscountVal"
+								class="font-bold tabular-nums"
+								>-₱0.00</span
+							>
+						</div>
+
+						<div
+							class="pt-2.5 border-t border-dashed border-purple-200 flex items-baseline justify-between"
+						>
+							<span
+								class="text-sm sm:text-base font-black text-indigo-950 uppercase tracking-wide"
+								>TOTAL DUE</span
+							>
+							<span
+								id="summaryTotalDue"
+								class="text-3xl sm:text-4xl font-black text-[#7c3aed] tabular-nums"
+								>₱0.00</span
+							>
+						</div>
+
+						<!-- Live Change Due / Insufficient Cash Warning Box -->
+						<div
+							id="changeStatusBox"
+							class="mt-2 rounded-2xl p-3 bg-emerald-50 border border-emerald-200 flex items-center justify-between transition-colors"
+						>
+							<div>
+								<div
+									id="changeStatusTitle"
+									class="text-xs font-extrabold uppercase tracking-wider text-emerald-800"
+								>
+									Change Due
+								</div>
+								<div
+									id="changeStatusSub"
+									class="text-[11px] font-medium text-emerald-700"
+								>
+									Ready for checkout
+								</div>
+							</div>
+							<div
+								id="summaryChangeDue"
+								class="text-2xl sm:text-3xl font-black text-emerald-700 tabular-nums"
+							>
+								₱0.00
+							</div>
+						</div>
+					</div>
+
+					<!-- 4. Payment Method Selector, Quick Peso Bills / QR Popup & Complete Sale -->
+					<div
+						class="bg-white rounded-3xl border border-purple-100 shadow-sm p-4 space-y-3"
+					>
+						<div
+							class="text-xs font-extrabold uppercase tracking-wider text-slate-500"
+						>
+							Payment Method
+						</div>
+
+						<div class="grid grid-cols-3 gap-2">
+							<button
+								type="button"
+								data-pay="Cash"
+								onclick="selectPaymentMethod('Cash')"
+								class="pay-pill-btn py-3 px-2 rounded-2xl border-2 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 transition"
+							>
+								<span class="text-lg">💵</span><span>Cash</span>
+							</button>
+							<button
+								type="button"
+								data-pay="GCash"
+								onclick="selectPaymentMethod('GCash')"
+								class="pay-pill-btn py-3 px-2 rounded-2xl border-2 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 transition"
+							>
+								<span class="text-lg">📱</span
+								><span>GCash</span>
+							</button>
+							<button
+								type="button"
+								data-pay="Bank QR"
+								onclick="selectPaymentMethod('Bank QR')"
+								class="pay-pill-btn py-3 px-2 rounded-2xl border-2 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 transition"
+							>
+								<span class="text-lg">🏦</span
+								><span>Bank QR</span>
+							</button>
+						</div>
+
+						<!-- Quick Philippine Peso Bill Buttons (Visible when Cash is selected) -->
+						<div
+							id="cashQuickBillsContainer"
+							class="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-2.5 space-y-1.5"
+						>
+							<div
+								class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 px-1"
+							>
+								Quick Cash Rendered
+							</div>
+							<div class="grid grid-cols-6 gap-1.5">
+								<button
+									type="button"
+									onclick="applyPesoBill('EXACT')"
+									class="keypad-btn py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-xs"
+								>
+									Exact
+								</button>
+								<button
+									type="button"
+									onclick="applyPesoBill(50)"
+									class="keypad-btn py-2.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+								>
+									₱50
+								</button>
+								<button
+									type="button"
+									onclick="applyPesoBill(100)"
+									class="keypad-btn py-2.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+								>
+									₱100
+								</button>
+								<button
+									type="button"
+									onclick="applyPesoBill(200)"
+									class="keypad-btn py-2.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+								>
+									₱200
+								</button>
+								<button
+									type="button"
+									onclick="applyPesoBill(500)"
+									class="keypad-btn py-2.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+								>
+									₱500
+								</button>
+								<button
+									type="button"
+									onclick="applyPesoBill(1000)"
+									class="keypad-btn py-2.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+								>
+									₱1000
+								</button>
+							</div>
+						</div>
+
+						<!-- Show Store QR to Customer Button (Visible when GCash or Bank QR is selected) -->
+						<button
+							id="showStoreQrBtn"
+							type="button"
+							onclick="openStoreQrModal()"
+							class="hidden w-full py-3.5 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-800 border-2 border-sky-200 font-extrabold text-sm items-center justify-center gap-2 transition active:scale-[0.99]"
+						>
+							<span>📲</span>
+							<span id="showStoreQrBtnLabel"
+								>Show Store QR to Customer</span
+							>
+						</button>
+
+						<!-- Action Row: Complete Sale & Clear -->
+						<div class="grid grid-cols-12 gap-2 pt-1">
+							<button
+								type="button"
+								onclick="clearAllRegister(true)"
+								class="col-span-4 py-4 px-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-sm flex items-center justify-center gap-1.5 transition active:scale-95"
+							>
+								<span>🗑️</span>
+								<span>Clear</span>
+							</button>
+							<button
+								id="completeSaleBtn"
+								type="button"
+								onclick="completeSale()"
+								class="col-span-8 py-4 px-4 rounded-2xl bg-gradient-to-r from-[#7c3aed] via-fuchsia-600 to-pink-500 hover:from-purple-700 hover:to-pink-600 disabled:opacity-45 disabled:cursor-not-allowed text-white font-black text-base sm:text-lg shadow-lg shadow-purple-200/80 flex items-center justify-center gap-2 transition active:scale-[0.99]"
+							>
+								<span>✅</span>
+								<span>Complete Sale</span>
+							</button>
+						</div>
+					</div>
+				</div>
+
+				<!-- RIGHT COLUMN (md:col-span-6): 3 Horizontal Input Cards & Pure Tap-Only Calculator Numpad -->
+				<div class="md:col-span-6 flex flex-col gap-3">
+					<!-- 1. Three Clickable Target Input Cards Horizontally Side-by-Side in ONE Line -->
+					<div class="grid grid-cols-3 gap-2">
+						<!-- Card 1: Item Price (₱) -->
+						<div
+							id="card-price"
+							onclick="setActiveField('price')"
+							class="input-select-card cursor-pointer bg-white rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 border-2 transition-all flex flex-col justify-between min-h-[96px] sm:min-h-[108px] shadow-xs"
+						>
+							<div
+								class="flex items-center justify-between gap-1"
+							>
+								<span
+									class="text-[11px] sm:text-xs font-extrabold uppercase tracking-tight text-indigo-950 truncate"
+									>🏷️ Item Price</span
+								>
+							</div>
+							<div class="my-1">
+								<div
+									id="display-price"
+									class="text-lg sm:text-2xl lg:text-[26px] font-black text-indigo-950 tabular-nums truncate leading-tight"
+								>
+									₱0
+								</div>
+							</div>
+							<div
+								class="text-[10px] font-semibold text-slate-400 truncate"
+							>
+								Tap + to stack
+							</div>
+						</div>
+
+						<!-- Card 2: Discount with inline ₱ / % toggle -->
+						<div
+							id="card-discount"
+							onclick="setActiveField('discount')"
+							class="input-select-card cursor-pointer bg-white rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 border-2 transition-all flex flex-col justify-between min-h-[96px] sm:min-h-[108px] shadow-xs"
+						>
+							<div
+								class="flex items-center justify-between gap-1"
+							>
+								<span
+									class="text-[11px] sm:text-xs font-extrabold uppercase tracking-tight text-indigo-950 truncate"
+									>🎟️ Discount</span
+								>
+								<button
+									type="button"
+									id="discountModeToggleBtn"
+									onclick="toggleDiscountMode(event)"
+									aria-label="Toggle Discount Mode"
+									class="px-1.5 py-0.5 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-700 border border-pink-300 font-black text-[10px] sm:text-xs flex items-center gap-0.5 shrink-0 transition active:scale-95"
+								>
+									<span
+										id="discPillPhp"
+										class="px-1 py-0.2 rounded bg-pink-600 text-white"
+										>₱</span
+									>
+									<span
+										id="discPillPct"
+										class="px-1 py-0.2 rounded text-pink-700"
+										>%</span
+									>
+								</button>
+							</div>
+							<div class="my-1">
+								<div
+									id="display-discount"
+									class="text-lg sm:text-2xl lg:text-[26px] font-black text-pink-600 tabular-nums truncate leading-tight"
+								>
+									₱0
+								</div>
+							</div>
+							<div
+								class="text-[10px] font-semibold text-slate-400 truncate"
+							>
+								Fixed ₱ or % off
+							</div>
+						</div>
+
+						<!-- Card 3: Amount Rendered (₱) -->
+						<div
+							id="card-rendered"
+							onclick="setActiveField('rendered')"
+							class="input-select-card cursor-pointer bg-white rounded-2xl sm:rounded-3xl p-2.5 sm:p-3.5 border-2 transition-all flex flex-col justify-between min-h-[96px] sm:min-h-[108px] shadow-xs"
+						>
+							<div
+								class="flex items-center justify-between gap-1"
+							>
+								<span
+									class="text-[11px] sm:text-xs font-extrabold uppercase tracking-tight text-indigo-950 truncate"
+									>💵 Rendered</span
+								>
+							</div>
+							<div class="my-1">
+								<div
+									id="display-rendered"
+									class="text-lg sm:text-2xl lg:text-[26px] font-black text-emerald-700 tabular-nums truncate leading-tight"
+								>
+									₱0
+								</div>
+							</div>
+							<div
+								class="text-[10px] font-semibold text-slate-400 truncate"
+							>
+								Cash received
+							</div>
+						</div>
+					</div>
+
+					<!-- 2. Contextual Quick-Tap Preset Bar (Updates based on Active Card) -->
+					<div
+						class="bg-white rounded-2xl sm:rounded-3xl px-3 py-2.5 border border-purple-100 shadow-xs"
+					>
+						<!-- Presets when Item Price is active -->
+						<div
+							id="presets-price"
+							class="grid grid-cols-6 gap-1.5"
+						>
+							<button
+								type="button"
+								onclick="applyQuickPrice('EXACT')"
+								class="keypad-btn py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-xs"
+							>
+								Exact
+							</button>
+							<button
+								type="button"
+								onclick="applyQuickPrice(50)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-extrabold text-xs"
+							>
+								₱50
+							</button>
+							<button
+								type="button"
+								onclick="applyQuickPrice(100)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-extrabold text-xs"
+							>
+								₱100
+							</button>
+							<button
+								type="button"
+								onclick="applyQuickPrice(200)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-extrabold text-xs"
+							>
+								₱200
+							</button>
+							<button
+								type="button"
+								onclick="applyQuickPrice(500)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-extrabold text-xs"
+							>
+								₱500
+							</button>
+							<button
+								type="button"
+								onclick="applyQuickPrice(1000)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-extrabold text-xs"
+							>
+								₱1000
+							</button>
+						</div>
+
+						<!-- Presets when Discount is active -->
+						<div
+							id="presets-discount"
+							class="hidden grid-cols-7 gap-1"
+						>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PCT', 5)"
+								class="keypad-btn py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								5%
+							</button>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PCT', 10)"
+								class="keypad-btn py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								10%
+							</button>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PCT', 15)"
+								class="keypad-btn py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								15%
+							</button>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PCT', 20)"
+								class="keypad-btn py-2 rounded-xl bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								20%
+							</button>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PHP', 20)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								₱20
+							</button>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PHP', 50)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								₱50
+							</button>
+							<button
+								type="button"
+								onclick="applyDiscountPreset('PHP', 100)"
+								class="keypad-btn py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 font-extrabold text-[11px] sm:text-xs"
+							>
+								₱100
+							</button>
+						</div>
+
+						<!-- Presets when Amount Rendered is active -->
+						<div
+							id="presets-rendered"
+							class="hidden grid-cols-6 gap-1.5"
+						>
+							<button
+								type="button"
+								onclick="applyPesoBill('EXACT')"
+								class="keypad-btn py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs"
+							>
+								Exact
+							</button>
+							<button
+								type="button"
+								onclick="applyPesoBill(50)"
+								class="keypad-btn py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+							>
+								₱50
+							</button>
+							<button
+								type="button"
+								onclick="applyPesoBill(100)"
+								class="keypad-btn py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+							>
+								₱100
+							</button>
+							<button
+								type="button"
+								onclick="applyPesoBill(200)"
+								class="keypad-btn py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+							>
+								₱200
+							</button>
+							<button
+								type="button"
+								onclick="applyPesoBill(500)"
+								class="keypad-btn py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+							>
+								₱500
+							</button>
+							<button
+								type="button"
+								onclick="applyPesoBill(1000)"
+								class="keypad-btn py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs"
+							>
+								₱1000
+							</button>
+						</div>
+					</div>
+
+					<!-- 3. Tactile 4x4 Calculator Numpad -->
+					<div
+						class="bg-white rounded-3xl p-3.5 sm:p-4 border border-purple-100 shadow-sm"
+					>
+						<div
+							class="flex items-center justify-between mb-2 px-1"
+						>
+							<span
+								class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400"
+								>Tap-Only Keypad</span
+							>
+							<span
+								id="activeFieldIndicator"
+								class="text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full"
+								>Active: Item Price (₱)</span
+							>
+						</div>
+
+						<div class="grid grid-cols-4 gap-2 sm:gap-2.5">
+							<!-- Row 1: 7, 8, 9, ⌫ -->
+							<button
+								type="button"
+								onclick="handleNumpadPress('7')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								7
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('8')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								8
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('9')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								9
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('BACK')"
+								aria-label="Backspace"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-black text-xl shadow-xs"
+							>
+								⌫
+							</button>
+
+							<!-- Row 2: 4, 5, 6, + -->
+							<button
+								type="button"
+								onclick="handleNumpadPress('4')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								4
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('5')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								5
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('6')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								6
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('ADD')"
+								aria-label="Add item to tape"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-[#7c3aed] hover:bg-purple-700 text-white font-black text-2xl shadow-sm shadow-purple-200"
+							>
+								+
+							</button>
+
+							<!-- Row 3: 1, 2, 3, C -->
+							<button
+								type="button"
+								onclick="handleNumpadPress('1')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								1
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('2')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								2
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('3')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								3
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('C')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 font-black text-xl shadow-xs"
+							>
+								C
+							</button>
+
+							<!-- Row 4: 0, 00, ., AC -->
+							<button
+								type="button"
+								onclick="handleNumpadPress('0')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								0
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('00')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-xl shadow-xs"
+							>
+								00
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('.')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-lavender-50 hover:bg-purple-100/70 border border-purple-100 text-indigo-950 font-black text-2xl shadow-xs"
+							>
+								.
+							</button>
+							<button
+								type="button"
+								onclick="handleNumpadPress('AC')"
+								class="keypad-btn h-14 sm:h-16 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-black text-lg shadow-xs"
+							>
+								AC
+							</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ===================================================================== -->
+			<!-- TAB 2: ADMIN-ONLY EXPENSES TRACKER                                    -->
+			<!-- ===================================================================== -->
+			<section id="view-expenses" class="hidden space-y-4">
+				<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+					<!-- Left: Tap-Only Expense Calculator & Form -->
+					<div
+						class="lg:col-span-5 bg-white rounded-3xl border border-purple-100 shadow-sm p-4 space-y-3.5"
+					>
+						<div class="flex items-center justify-between">
+							<h2 class="text-base font-black text-indigo-950">
+								💸 Record Store Expense
+							</h2>
+							<span
+								class="text-xs font-bold px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200"
+								>Admin Only</span
+							>
+						</div>
+
+						<!-- Expense Amount Display (Tap-only, never triggers system keyboard) -->
+						<div
+							class="bg-pink-50/70 border-2 border-pink-300 rounded-2xl p-3.5 flex items-center justify-between"
+						>
+							<span
+								class="text-xs font-extrabold uppercase tracking-wider text-pink-700"
+								>Expense Amount</span
+							>
+							<span
+								id="expenseAmountDisplay"
+								class="text-3xl font-black text-pink-700 tabular-nums"
+								>₱0</span
+							>
+						</div>
+
+						<!-- Category Selector -->
+						<div>
+							<label
+								class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5"
+								>Category</label
+							>
+							<div
+								id="expenseCategoryPills"
+								class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"
+							>
+								<!-- Populated by JS -->
+							</div>
+						</div>
+
+						<!-- Source Selector -->
+						<div>
+							<label
+								class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5"
+								>Payment Source</label
+							>
+							<div class="grid grid-cols-3 gap-1.5">
+								<button
+									type="button"
+									data-exp-source="Cash Drawer"
+									onclick="selectExpenseSource('Cash Drawer')"
+									class="exp-source-btn py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold transition"
+								>
+									💵 Cash Drawer
+								</button>
+								<button
+									type="button"
+									data-exp-source="GCash"
+									onclick="selectExpenseSource('GCash')"
+									class="exp-source-btn py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold transition"
+								>
+									📱 GCash
+								</button>
+								<button
+									type="button"
+									data-exp-source="Bank"
+									onclick="selectExpenseSource('Bank')"
+									class="exp-source-btn py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold transition"
+								>
+									🏦 Bank
+								</button>
+							</div>
+						</div>
+
+						<!-- Description Input + Quick Note Chips -->
+						<div>
+							<label
+								class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5"
+								>Description</label
+							>
+							<div class="flex flex-wrap gap-1.5 mb-2">
+								<button
+									type="button"
+									onclick="setExpenseDescription('Restock Blind Boxes')"
+									class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200"
+								>
+									Restock
+								</button>
+								<button
+									type="button"
+									onclick="setExpenseDescription('Pouches & Bubble Wrap')"
+									class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200"
+								>
+									Packaging
+								</button>
+								<button
+									type="button"
+									onclick="setExpenseDescription('Staff Meal & Drinks')"
+									class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200"
+								>
+									Food/Allowance
+								</button>
+								<button
+									type="button"
+									onclick="setExpenseDescription('Wi-Fi / Load / Electricity')"
+									class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200"
+								>
+									Utilities
+								</button>
+								<button
+									type="button"
+									onclick="setExpenseDescription('Stall Rent / Fee')"
+									class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-bold border border-purple-200"
+								>
+									Rent/Fee
+								</button>
+							</div>
+							<input
+								type="text"
+								id="expenseDescriptionInput"
+								placeholder="Enter expense description..."
+								class="w-full px-3.5 py-2.5 rounded-2xl border border-purple-200 bg-lavender-50/50 text-sm font-medium focus:outline-none focus:border-purple-500"
+							/>
+						</div>
+
+						<!-- Dedicated Tap-Only Expense Keypad -->
+						<div class="grid grid-cols-4 gap-2 pt-1">
+							<button
+								type="button"
+								onclick="pressExpenseKey('7')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								7
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('8')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								8
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('9')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								9
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('BACK')"
+								class="keypad-btn h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 font-black text-lg"
+							>
+								⌫
+							</button>
+
+							<button
+								type="button"
+								onclick="pressExpenseKey('4')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								4
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('5')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								5
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('6')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								6
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('C')"
+								class="keypad-btn h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-black text-base"
+							>
+								Clear
+							</button>
+
+							<button
+								type="button"
+								onclick="pressExpenseKey('1')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								1
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('2')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								2
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('3')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								3
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('00')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-lg"
+							>
+								00
+							</button>
+
+							<button
+								type="button"
+								onclick="pressExpenseKey('0')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								0
+							</button>
+							<button
+								type="button"
+								onclick="pressExpenseKey('.')"
+								class="keypad-btn h-12 rounded-2xl bg-lavender-50 border border-purple-100 font-black text-xl"
+							>
+								.
+							</button>
+							<button
+								type="button"
+								onclick="saveExpense()"
+								class="col-span-2 keypad-btn h-12 rounded-2xl bg-pink-600 hover:bg-pink-700 text-white font-black text-sm shadow-sm"
+							>
+								+ Save Expense
+							</button>
+						</div>
+					</div>
+
+					<!-- Right: Recorded Expenses List -->
+					<div
+						class="lg:col-span-7 bg-white rounded-3xl border border-purple-100 shadow-sm p-4 flex flex-col"
+					>
+						<div
+							class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-purple-100"
+						>
+							<div>
+								<h3
+									class="text-base font-black text-indigo-950"
+								>
+									Recorded Expenses
+								</h3>
+								<p class="text-xs text-slate-500">
+									Expenses paid from Cash Drawer automatically
+									deduct from Expected Cash in Drawer.
+								</p>
+							</div>
+							<div class="flex flex-wrap items-center gap-2">
+								<input
+									type="date"
+									id="expenseDateFilter"
+									onchange="renderExpensesView()"
+									class="px-2.5 py-1.5 rounded-xl border border-purple-200 bg-lavender-50 text-xs font-bold text-indigo-950 focus:outline-none"
+								/>
+								<button
+									type="button"
+									onclick="setExpenseFilterAll()"
+									class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold"
+								>
+									All
+								</button>
+								<div
+									class="text-right bg-pink-50 px-3 py-1 rounded-2xl border border-pink-100"
+								>
+									<div
+										class="text-[10px] font-extrabold uppercase text-pink-600"
+									>
+										Filtered Total
+									</div>
+									<div
+										id="todayExpenseBadge"
+										class="text-sm sm:text-base font-black text-pink-700 tabular-nums"
+									>
+										₱0.00
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<div
+							id="expenseHistoryList"
+							class="mt-3 space-y-2 max-h-[540px] overflow-y-auto pr-1"
+						>
+							<!-- Populated by JS -->
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- ===================================================================== -->
+			<!-- TAB 3: ADMIN-ONLY DAILY LOG & PROFIT ANALYTICS                        -->
+			<!-- ===================================================================== -->
+			<section id="view-reports" class="hidden space-y-4">
+				<!-- Filter, Cloud Sync & CSV Export Bar -->
+				<div
+					class="bg-white rounded-3xl border border-purple-100 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3"
+				>
+					<div>
+						<h2
+							class="text-base sm:text-lg font-black text-indigo-950"
+						>
+							📊 Daily Log &amp; Profit Summary
+						</h2>
+						<p class="text-xs text-slate-500">
+							Monitor gross sales, payment channels, expenses, net
+							profit, drawer cash, and remote cashier audit
+							events.
+						</p>
+					</div>
+					<div class="flex flex-wrap items-center gap-2">
+						<input
+							type="date"
+							id="reportDateFilter"
+							onchange="renderReports()"
+							class="px-3 py-2 rounded-2xl border border-purple-200 bg-lavender-50 text-xs sm:text-sm font-bold text-indigo-950 focus:outline-none focus:border-purple-500"
+						/>
+						<button
+							type="button"
+							onclick="setReportDateToday()"
+							class="px-3 py-2 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-extrabold transition"
+						>
+							Today
+						</button>
+						<button
+							type="button"
+							onclick="setReportDateAll()"
+							class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition"
+						>
+							All Dates
+						</button>
+						<button
+							id="syncFromCloudBtn"
+							type="button"
+							onclick="syncNow(true)"
+							class="px-3.5 py-2 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition active:scale-95"
+						>
+							🔄 Sync from Cloud
+						</button>
+						<button
+							type="button"
+							onclick="exportDailyCsv()"
+							class="px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition active:scale-95"
+						>
+							⬇️ Export CSV
+						</button>
+					</div>
+				</div>
+
+				<!-- 4 Main KPI Cards -->
+				<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+					<div
+						class="bg-white rounded-3xl border border-purple-100 p-4 shadow-xs"
+					>
+						<div
+							class="text-xs font-extrabold uppercase tracking-wider text-purple-600"
+						>
+							Gross Sales
+						</div>
+						<div
+							id="kpiGrossSales"
+							class="text-2xl sm:text-3xl font-black text-indigo-950 mt-1 tabular-nums"
+						>
+							₱0.00
+						</div>
+						<div
+							id="kpiGrossSub"
+							class="text-[11px] font-medium text-slate-400 mt-1"
+						>
+							0 completed orders
+						</div>
+					</div>
+
+					<div
+						class="bg-white rounded-3xl border border-pink-100 p-4 shadow-xs"
+					>
+						<div
+							class="text-xs font-extrabold uppercase tracking-wider text-pink-600"
+						>
+							Total Expenses
+						</div>
+						<div
+							id="kpiTotalExpenses"
+							class="text-2xl sm:text-3xl font-black text-pink-600 mt-1 tabular-nums"
+						>
+							₱0.00
+						</div>
+						<div
+							id="kpiExpenseCount"
+							class="text-[11px] font-medium text-slate-400 mt-1"
+						>
+							0 expense entries
+						</div>
+					</div>
+
+					<div
+						class="bg-white rounded-3xl border border-emerald-100 p-4 shadow-xs"
+					>
+						<div
+							class="text-xs font-extrabold uppercase tracking-wider text-emerald-600"
+						>
+							Net Profit
+						</div>
+						<div
+							id="kpiNetProfit"
+							class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 tabular-nums"
+						>
+							₱0.00
+						</div>
+						<div
+							class="text-[11px] font-medium text-slate-400 mt-1"
+						>
+							Gross Sales − Expenses
+						</div>
+					</div>
+
+					<div
+						class="bg-gradient-to-br from-[#7c3aed] to-indigo-700 rounded-3xl p-4 text-white shadow-sm"
+					>
+						<div
+							class="text-xs font-extrabold uppercase tracking-wider text-purple-200"
+						>
+							Expected Cash in Drawer
+						</div>
+						<div
+							id="kpiExpectedCash"
+							class="text-2xl sm:text-3xl font-black mt-1 tabular-nums"
+						>
+							₱0.00
+						</div>
+						<div
+							class="text-[11px] font-medium text-purple-200 mt-1"
+						>
+							Cash Sales − Cash Drawer Exp.
+						</div>
+					</div>
+				</div>
+
+				<!-- Cash / GCash / Bank QR Breakdown -->
+				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+					<div
+						class="bg-emerald-50/80 border border-emerald-200 rounded-3xl p-4 flex items-center justify-between"
+					>
+						<div class="flex items-center gap-2.5">
+							<span class="text-2xl">💵</span>
+							<div>
+								<div
+									class="text-xs font-extrabold uppercase text-emerald-800"
+								>
+									Cash Sales
+								</div>
+								<div
+									id="breakdownCashCount"
+									class="text-xs font-medium text-emerald-700"
+								>
+									0 orders
+								</div>
+							</div>
+						</div>
+						<div
+							id="breakdownCashTotal"
+							class="text-xl font-black text-emerald-800 tabular-nums"
+						>
+							₱0.00
+						</div>
+					</div>
+
+					<div
+						class="bg-sky-50/80 border border-sky-200 rounded-3xl p-4 flex items-center justify-between"
+					>
+						<div class="flex items-center gap-2.5">
+							<span class="text-2xl">📱</span>
+							<div>
+								<div
+									class="text-xs font-extrabold uppercase text-sky-800"
+								>
+									GCash Sales
+								</div>
+								<div
+									id="breakdownGcashCount"
+									class="text-xs font-medium text-sky-700"
+								>
+									0 orders
+								</div>
+							</div>
+						</div>
+						<div
+							id="breakdownGcashTotal"
+							class="text-xl font-black text-sky-800 tabular-nums"
+						>
+							₱0.00
+						</div>
+					</div>
+
+					<div
+						class="bg-purple-50/80 border border-purple-200 rounded-3xl p-4 flex items-center justify-between"
+					>
+						<div class="flex items-center gap-2.5">
+							<span class="text-2xl">🏦</span>
+							<div>
+								<div
+									class="text-xs font-extrabold uppercase text-purple-800"
+								>
+									Bank QR Sales
+								</div>
+								<div
+									id="breakdownBankCount"
+									class="text-xs font-medium text-purple-700"
+								>
+									0 orders
+								</div>
+							</div>
+						</div>
+						<div
+							id="breakdownBankTotal"
+							class="text-xl font-black text-purple-800 tabular-nums"
+						>
+							₱0.00
+						</div>
+					</div>
+				</div>
+
+				<!-- Report Sub-Tabs -->
+				<div class="flex items-center gap-2 overflow-x-auto pb-1">
+					<button
+						type="button"
+						data-subtab="sales"
+						onclick="switchReportSubTab('sales')"
+						class="report-subtab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition bg-purple-600 text-white shadow-xs"
+					>
+						🧾 Sales Log
+					</button>
+					<button
+						type="button"
+						data-subtab="expenses"
+						onclick="switchReportSubTab('expenses')"
+						class="report-subtab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition bg-white text-slate-600 border border-purple-100 hover:bg-purple-50"
+					>
+						💸 Expenses Log
+					</button>
+					<button
+						type="button"
+						data-subtab="audit"
+						onclick="switchReportSubTab('audit')"
+						class="report-subtab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition bg-white text-slate-600 border border-purple-100 hover:bg-purple-50"
+					>
+						🕵️ Cashier Activity / Audit Log
+						<span
+							id="subtabAuditCount"
+							class="ml-1 inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black"
+							>0</span
+						>
+					</button>
+				</div>
+
+				<!-- Sub-Tab 1: Sales Transaction Table -->
+				<div
+					id="reportSubView-sales"
+					class="bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden"
+				>
+					<div
+						class="p-4 border-b border-purple-100 flex items-center justify-between"
+					>
+						<h3
+							class="text-sm sm:text-base font-black text-indigo-950"
+						>
+							Sales Log
+						</h3>
+						<span class="text-xs font-semibold text-slate-400"
+							>Tap Void twice to confirm</span
+						>
+					</div>
+					<div class="overflow-x-auto">
+						<table
+							class="w-full text-left border-collapse text-xs sm:text-sm min-w-[740px]"
+						>
+							<thead>
+								<tr
+									class="bg-lavender-50 text-slate-500 uppercase text-[11px] font-extrabold border-b border-purple-100"
+								>
+									<th class="py-3 px-4">Time</th>
+									<th class="py-3 px-4">Device</th>
+									<th class="py-3 px-4">Items</th>
+									<th class="py-3 px-4">Discount</th>
+									<th class="py-3 px-4">Method</th>
+									<th class="py-3 px-4 text-right">
+										Total Due
+									</th>
+									<th class="py-3 px-4 text-right">
+										Rendered / Change
+									</th>
+									<th class="py-3 px-4 text-right">Action</th>
+								</tr>
+							</thead>
+							<tbody
+								id="salesLogTableBody"
+								class="divide-y divide-purple-50"
+							></tbody>
+						</table>
+					</div>
+				</div>
+
+				<!-- Sub-Tab 2: Expenses Log Table -->
+				<div
+					id="reportSubView-expenses"
+					class="hidden bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden"
+				>
+					<div
+						class="p-4 border-b border-purple-100 flex items-center justify-between"
+					>
+						<h3
+							class="text-sm sm:text-base font-black text-indigo-950"
+						>
+							Expenses Log
+						</h3>
+						<span class="text-xs font-semibold text-slate-400"
+							>Filtered by selected date</span
+						>
+					</div>
+					<div class="overflow-x-auto">
+						<table
+							class="w-full text-left border-collapse text-xs sm:text-sm min-w-[680px]"
+						>
+							<thead>
+								<tr
+									class="bg-pink-50/60 text-slate-500 uppercase text-[11px] font-extrabold border-b border-pink-100"
+								>
+									<th class="py-3 px-4">Time</th>
+									<th class="py-3 px-4">Device</th>
+									<th class="py-3 px-4">Category</th>
+									<th class="py-3 px-4">Description</th>
+									<th class="py-3 px-4">Source</th>
+									<th class="py-3 px-4 text-right">Amount</th>
+									<th class="py-3 px-4 text-right">Action</th>
+								</tr>
+							</thead>
+							<tbody
+								id="expensesLogTableBody"
+								class="divide-y divide-pink-50"
+							></tbody>
+						</table>
+					</div>
+				</div>
+
+				<!-- Sub-Tab 3: Remote Cashier Activity / Audit Log Table -->
+				<div
+					id="reportSubView-audit"
+					class="hidden bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden"
+				>
+					<div
+						class="p-4 border-b border-purple-100 flex flex-wrap items-center justify-between gap-2"
+					>
+						<div>
+							<h3
+								class="text-sm sm:text-base font-black text-indigo-950"
+							>
+								Remote Cashier Activity / Audit Log
+							</h3>
+							<p class="text-xs text-slate-500">
+								Tracks Cart Cleared, Item Removed, Discount
+								Applied, Failed PIN Attempt, and Voids.
+							</p>
+						</div>
+						<span
+							class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200"
+							>Pulled from Cloudflare D1</span
+						>
+					</div>
+					<div class="overflow-x-auto">
+						<table
+							class="w-full text-left border-collapse text-xs sm:text-sm min-w-[700px]"
+						>
+							<thead>
+								<tr
+									class="bg-lavender-50 text-slate-500 uppercase text-[11px] font-extrabold border-b border-purple-100"
+								>
+									<th class="py-3 px-4">Time</th>
+									<th class="py-3 px-4">Device</th>
+									<th class="py-3 px-4">Action</th>
+									<th class="py-3 px-4">Details</th>
+									<th class="py-3 px-4 text-right">Amount</th>
+								</tr>
+							</thead>
+							<tbody
+								id="auditLogTableBody"
+								class="divide-y divide-purple-50"
+							></tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- ===================================================================== -->
+			<!-- TAB 4: ADMIN-ONLY SETTINGS                                            -->
+			<!-- ===================================================================== -->
+			<section id="view-settings" class="hidden space-y-4">
+				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+					<!-- NEW: Cloudflare D1 Backend Sync Card -->
+					<div
+						class="md:col-span-2 bg-white rounded-3xl border border-sky-200 shadow-sm p-5 space-y-4"
+					>
+						<div
+							class="flex flex-wrap items-center justify-between gap-2"
+						>
+							<div>
+								<h2
+									class="text-base sm:text-lg font-black text-indigo-950"
+								>
+									☁️ Cloudflare D1 Backend Sync
+								</h2>
+								<p class="text-xs text-slate-500 mt-0.5">
+									Offline-first sync engine. Sales always save
+									locally first and sync to your Cloudflare
+									Worker + D1 database whenever online.
+								</p>
+							</div>
+							<span
+								id="settingsCloudRoleBadge"
+								class="px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-xs font-extrabold"
+							>
+								Not Connected
+							</span>
+						</div>
+
+						<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+							<div>
+								<label
+									class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1"
+									>Worker URL</label
+								>
+								<input
+									type="url"
+									id="cfWorkerUrlInput"
+									placeholder="https://itb-pos-api.yourname.workers.dev"
+									class="w-full px-3.5 py-2.5 rounded-2xl border border-purple-200 bg-lavender-50/60 text-sm font-medium focus:outline-none focus:border-purple-500"
+								/>
+							</div>
+
+							<div>
+								<label
+									class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1"
+									>Device Name</label
+								>
+								<input
+									type="text"
+									id="cfDeviceNameInput"
+									placeholder="e.g., Counter iPad or Owner Phone"
+									class="w-full px-3.5 py-2.5 rounded-2xl border border-purple-200 bg-lavender-50/60 text-sm font-medium focus:outline-none focus:border-purple-500"
+								/>
+							</div>
+
+							<div>
+								<label
+									class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1"
+									>Device Role</label
+								>
+								<select
+									id="cfDeviceRoleSelect"
+									class="w-full px-3.5 py-2.5 rounded-2xl border border-purple-200 bg-lavender-50/60 text-sm font-bold text-indigo-950 focus:outline-none focus:border-purple-500"
+								>
+									<option value="cashier">
+										Cashier Device (Upload Only)
+									</option>
+									<option value="owner">
+										Owner Device (Full Live Sync)
+									</option>
+								</select>
+							</div>
+
+							<div>
+								<label
+									class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1"
+									>Access Key (Bearer Token)</label
+								>
+								<input
+									type="password"
+									id="cfAccessKeyInput"
+									placeholder="Enter your Worker API Key"
+									class="w-full px-3.5 py-2.5 rounded-2xl border border-purple-200 bg-lavender-50/60 text-sm font-mono font-bold focus:outline-none focus:border-purple-500"
+								/>
+							</div>
+						</div>
+
+						<label
+							class="flex items-center justify-between p-3 rounded-2xl bg-sky-50/70 border border-sky-100 cursor-pointer"
+						>
+							<div>
+								<span
+									class="text-xs sm:text-sm font-extrabold text-indigo-950 block"
+									>Auto-sync enabled</span
+								>
+								<span class="text-[11px] text-slate-500"
+									>Flushes outbox automatically &amp; polls
+									cloud every 30s on Owner devices</span
+								>
+							</div>
+							<input
+								type="checkbox"
+								id="cfAutoSyncToggle"
+								class="w-5 h-5 accent-sky-600 rounded"
+								checked
+							/>
+						</label>
+
+						<!-- Action Buttons -->
+						<div class="flex flex-wrap items-center gap-2.5">
+							<button
+								type="button"
+								onclick="saveAndTestCloudConnection()"
+								class="px-4 py-2.5 rounded-2xl bg-[#7c3aed] hover:bg-purple-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition active:scale-95"
+							>
+								💾 Save &amp; Test Connection
+							</button>
+							<button
+								type="button"
+								onclick="syncNow(true)"
+								class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition active:scale-95"
+							>
+								🔄 Sync Now
+							</button>
+							<button
+								type="button"
+								onclick="confirmClearOutbox()"
+								class="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-extrabold transition active:scale-95"
+							>
+								🗑️ Clear Local Pending Queue
+							</button>
+						</div>
+
+						<!-- Status Box -->
+						<div
+							class="p-3.5 rounded-2xl bg-lavender-50 border border-purple-100 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs"
+						>
+							<div>
+								<span
+									class="text-slate-400 font-bold block uppercase text-[10px]"
+									>Connection State</span
+								>
+								<span
+									id="cfStateText"
+									class="font-extrabold text-indigo-950"
+									>Local Only</span
+								>
+							</div>
+							<div>
+								<span
+									class="text-slate-400 font-bold block uppercase text-[10px]"
+									>Last Synced</span
+								>
+								<span
+									id="cfLastSyncedText"
+									class="font-extrabold text-indigo-950"
+									>Never</span
+								>
+							</div>
+							<div>
+								<span
+									class="text-slate-400 font-bold block uppercase text-[10px]"
+									>Pending Queue</span
+								>
+								<span
+									id="cfPendingCountText"
+									class="font-extrabold text-indigo-950"
+									>0 actions</span
+								>
+							</div>
+						</div>
+					</div>
+
+					<!-- Security & Auto-Lock Settings -->
+					<div
+						class="bg-white rounded-3xl border border-purple-100 shadow-sm p-5 space-y-4"
+					>
+						<h2 class="text-base font-black text-indigo-950">
+							🔐 Admin Security &amp; Auto-Lock
+						</h2>
+
+						<div
+							class="p-4 rounded-2xl bg-lavender-50 border border-purple-100 flex items-center justify-between gap-3"
+						>
+							<div>
+								<div
+									class="text-xs font-extrabold uppercase tracking-wider text-slate-500"
+								>
+									4-Digit Admin PIN
+								</div>
+								<div class="text-xs text-slate-500 mt-0.5">
+									Default PIN is
+									<strong class="text-purple-700"
+										>1234</strong
+									>
+								</div>
+							</div>
+							<button
+								type="button"
+								onclick="openPinModal('change')"
+								class="px-4 py-2.5 rounded-2xl bg-[#7c3aed] hover:bg-purple-700 text-white text-xs sm:text-sm font-extrabold shadow-xs transition active:scale-95"
+							>
+								🔢 Change PIN
+							</button>
+						</div>
+
+						<div class="pt-1">
+							<label
+								class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5"
+								>Auto-Lock Inactivity Timer</label
+							>
+							<select
+								id="autoLockSelect"
+								onchange="updateAutoLockSetting()"
+								class="w-full px-3.5 py-3 rounded-2xl border border-purple-200 bg-lavender-50 text-sm font-bold text-indigo-950 focus:outline-none focus:border-purple-500"
+							>
+								<option value="0">
+									Off (Lock Manually Only)
+								</option>
+								<option value="2">2 Minutes</option>
+								<option value="5">5 Minutes</option>
+								<option value="10">10 Minutes</option>
+							</select>
+							<p class="text-[11px] text-slate-400 mt-1.5">
+								Automatically locks back to Cashier Mode after
+								inactivity.
+							</p>
+						</div>
+					</div>
+
+					<!-- Local Store Payment QR Uploads -->
+					<div
+						class="bg-white rounded-3xl border border-purple-100 shadow-sm p-5 space-y-4"
+					>
+						<h2 class="text-base font-black text-indigo-950">
+							📲 Customer Payment QR Codes
+						</h2>
+						<p class="text-xs text-slate-500">
+							Stored strictly in localStorage (NOT sent to
+							Cloudflare D1 so database rows stay tiny).
+						</p>
+
+						<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+							<!-- GCash QR -->
+							<div
+								class="border border-sky-200 bg-sky-50/50 rounded-2xl p-3 flex flex-col items-center text-center"
+							>
+								<div
+									class="text-xs font-extrabold text-sky-800 mb-2"
+								>
+									📱 GCash QR
+								</div>
+								<div
+									id="settingsGcashPreview"
+									class="w-32 h-32 rounded-2xl bg-white border border-sky-100 flex items-center justify-center overflow-hidden mb-2"
+								>
+									<span class="text-xs text-slate-400 px-2"
+										>No QR uploaded</span
+									>
+								</div>
+								<label
+									class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold cursor-pointer transition"
+								>
+									Upload GCash QR
+									<input
+										type="file"
+										accept="image/*"
+										class="hidden"
+										onchange="uploadQrImage(event, 'gcash')"
+									/>
+								</label>
+								<button
+									type="button"
+									onclick="removeQrImage('gcash')"
+									class="mt-1.5 text-[11px] font-bold text-rose-500 hover:underline"
+								>
+									Remove
+								</button>
+							</div>
+
+							<!-- Bank QR -->
+							<div
+								class="border border-purple-200 bg-purple-50/50 rounded-2xl p-3 flex flex-col items-center text-center"
+							>
+								<div
+									class="text-xs font-extrabold text-purple-800 mb-2"
+								>
+									🏦 Bank QR
+								</div>
+								<div
+									id="settingsBankPreview"
+									class="w-32 h-32 rounded-2xl bg-white border border-purple-100 flex items-center justify-center overflow-hidden mb-2"
+								>
+									<span class="text-xs text-slate-400 px-2"
+										>No QR uploaded</span
+									>
+								</div>
+								<label
+									class="w-full py-2 px-3 rounded-xl bg-[#7c3aed] hover:bg-purple-700 text-white text-xs font-extrabold cursor-pointer transition"
+								>
+									Upload Bank QR
+									<input
+										type="file"
+										accept="image/*"
+										class="hidden"
+										onchange="uploadQrImage(event, 'bank')"
+									/>
+								</label>
+								<button
+									type="button"
+									onclick="removeQrImage('bank')"
+									class="mt-1.5 text-[11px] font-bold text-rose-500 hover:underline"
+								>
+									Remove
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<!-- Backup & Restore -->
+					<div
+						class="md:col-span-2 bg-white rounded-3xl border border-purple-100 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4"
+					>
+						<div>
+							<h2 class="text-base font-black text-indigo-950">
+								💾 JSON Backup &amp; Restore
+							</h2>
+							<p class="text-xs text-slate-500 mt-0.5">
+								Export or restore all sales, expenses, audit
+								logs, PIN settings, and uploaded QR images.
+							</p>
+						</div>
+						<div class="flex flex-wrap items-center gap-2.5">
+							<button
+								type="button"
+								onclick="exportFullBackup()"
+								class="px-4 py-2.5 rounded-2xl bg-indigo-950 hover:bg-indigo-900 text-white text-xs sm:text-sm font-extrabold transition"
+							>
+								⬇️ Download JSON Backup
+							</button>
+							<label
+								class="px-4 py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs sm:text-sm font-extrabold cursor-pointer transition"
+							>
+								⬆️ Restore JSON Backup
+								<input
+									type="file"
+									accept=".json,application/json"
+									class="hidden"
+									onchange="restoreFullBackup(event)"
+								/>
+							</label>
+						</div>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<!-- ======================================================================= -->
+		<!-- MODAL 1: TAP-ONLY 4-DIGIT ADMIN PIN KEYPAD MODAL (Unlock & Change PIN)  -->
+		<!-- ======================================================================= -->
+		<div
+			id="pinModal"
+			class="hidden fixed inset-0 z-50 bg-indigo-950/60 backdrop-blur-xs items-center justify-center p-4"
+		>
+			<div
+				id="pinModalCard"
+				class="bg-white rounded-3xl border border-purple-100 shadow-2xl max-w-xs w-full p-5 space-y-4"
+			>
+				<div class="flex items-center justify-between">
+					<div>
+						<h3
+							id="pinModalTitle"
+							class="text-base font-black text-indigo-950"
+						>
+							🔐 Admin Unlock
+						</h3>
+						<p id="pinModalSubtitle" class="text-xs text-slate-500">
+							Enter 4-digit PIN (tap-only)
+						</p>
+					</div>
+					<button
+						type="button"
+						onclick="closePinModal()"
+						class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold"
+					>
+						✕
+					</button>
+				</div>
+
+				<!-- 4 PIN Dots -->
+				<div class="flex justify-center gap-3.5 py-2">
+					<div
+						class="pin-dot w-4 h-4 rounded-full border-2 border-purple-400 bg-white transition-all"
+					></div>
+					<div
+						class="pin-dot w-4 h-4 rounded-full border-2 border-purple-400 bg-white transition-all"
+					></div>
+					<div
+						class="pin-dot w-4 h-4 rounded-full border-2 border-purple-400 bg-white transition-all"
+					></div>
+					<div
+						class="pin-dot w-4 h-4 rounded-full border-2 border-purple-400 bg-white transition-all"
+					></div>
+				</div>
+				<div
+					id="pinErrorMsg"
+					class="hidden text-center text-xs font-extrabold text-rose-600"
+				>
+					Incorrect PIN. Try again.
+				</div>
+
+				<!-- Tap-Only PIN Numpad -->
+				<div class="grid grid-cols-3 gap-2">
+					<button
+						type="button"
+						onclick="pressPinDigit('1')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						1
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('2')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						2
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('3')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						3
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('4')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						4
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('5')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						5
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('6')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						6
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('7')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						7
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('8')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						8
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('9')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						9
+					</button>
+					<button
+						type="button"
+						onclick="clearPinEntry()"
+						class="keypad-btn py-3.5 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 font-extrabold text-sm"
+					>
+						Clear
+					</button>
+					<button
+						type="button"
+						onclick="pressPinDigit('0')"
+						class="keypad-btn py-3.5 rounded-2xl bg-lavender-50 hover:bg-purple-100 border border-purple-100 font-black text-xl"
+					>
+						0
+					</button>
+					<button
+						type="button"
+						onclick="backspacePinDigit()"
+						class="keypad-btn py-3.5 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 font-extrabold text-lg"
+					>
+						⌫
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- ======================================================================= -->
+		<!-- MODAL 2: CUSTOMER-FACING STORE QR MODAL                                 -->
+		<!-- ======================================================================= -->
+		<div
+			id="storeQrModal"
+			class="hidden fixed inset-0 z-50 bg-indigo-950/70 backdrop-blur-xs items-center justify-center p-4"
+		>
+			<div
+				class="bg-white rounded-3xl border border-purple-100 shadow-2xl max-w-sm w-full p-5 text-center space-y-4"
+			>
+				<div class="flex items-center justify-between">
+					<span
+						id="qrModalBadge"
+						class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold"
+						>📱 GCash Payment</span
+					>
+					<button
+						type="button"
+						onclick="closeStoreQrModal()"
+						class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold"
+					>
+						✕
+					</button>
+				</div>
+
+				<div>
+					<div
+						class="text-xs font-bold uppercase tracking-wider text-slate-400"
+					>
+						Scan to Pay INSIDE THE BOX
+					</div>
+					<div
+						id="qrModalAmountDue"
+						class="text-3xl font-black text-[#7c3aed] tabular-nums mt-0.5"
+					>
+						₱0.00
+					</div>
+				</div>
+
+				<div
+					id="qrModalImageContainer"
+					class="bg-lavender-50 border-2 border-dashed border-purple-200 rounded-3xl p-4 flex flex-col items-center justify-center min-h-[240px]"
+				></div>
+
+				<button
+					type="button"
+					onclick="closeStoreQrModal()"
+					class="w-full py-3.5 rounded-2xl bg-[#7c3aed] hover:bg-purple-700 text-white font-extrabold text-sm shadow-sm transition"
+				>
+					Done Showing QR
+				</button>
+			</div>
+		</div>
+
+		<!-- TOAST NOTIFICATION -->
+		<div
+			id="toastNotification"
+			class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 z-50 bg-indigo-950 text-white px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-xl transition-all duration-200"
+		></div>
+
+		<script>
+			// =========================================================================
+			// STORAGE KEYS & HELPERS
+			// =========================================================================
+			const STORAGE_KEYS = {
+				SALES: "itb_calc_sales_v2",
+				EXPENSES: "itb_calc_expenses_v2",
+				AUDIT: "itb_calc_audit_v2",
+				SETTINGS: "itb_calc_settings_v2",
+				OUTBOX: "itb_calc_outbox_v1",
+			};
+
+			const DEFAULT_SETTINGS = {
+				adminPin: "1234",
+				autoLockMinutes: 5,
+				gcashQr: "",
+				bankQr: "",
+				cfWorkerUrl: "",
+				cfDeviceName: "Counter iPad",
+				cfDeviceRole: "cashier", // 'cashier' | 'owner'
+				cfAccessKey: "",
+				cfAutoSync: true,
+				cfLastSyncedAt: "",
+			};
+
+			let sales = [];
+			let expenses = [];
+			let auditLogs = [];
+			let outbox = [];
+			let settings = { ...DEFAULT_SETTINGS };
+
+			// Register State
+			let regState = {
+				activeField: "price", // 'price' | 'discount' | 'rendered'
+				priceStr: "",
+				discountStr: "",
+				discountMode: "PHP", // 'PHP' | 'PCT'
+				renderedStr: "",
+				renderedTouched: false,
+				tapeItems: [], // [{ id, amount }]
+				paymentMethod: "Cash", // 'Cash' | 'GCash' | 'Bank QR'
+				lastSale: null,
+			};
+
+			// Admin & UI State
+			let isAdminUnlocked = false;
+			let activeAdminTab = "register";
+			let activeReportSubTab = "sales";
+			let pinModalMode = "unlock";
+			let pinEntry = "";
+			let headerTapCount = 0;
+			let headerTapTimer = null;
+			let autoLockTimer = null;
+			let pendingVoidId = null;
+			let pendingVoidType = null;
+
+			// Cloud Sync State
+			let isSyncing = false;
+			let cloudAuthError = false;
+			let lastCloudRoleVerified = "";
+
+			// Expense State
+			const EXPENSE_CATEGORIES = [
+				"Restock",
+				"Packaging",
+				"Utilities",
+				"Rent/Fee",
+				"Food/Allowance",
+				"General",
+			];
+			let expenseState = {
+				amountStr: "",
+				category: "Restock",
+				source: "Cash Drawer",
+			};
+
+			// Timezone Helper: Asia/Manila -> "YYYY-MM-DD"
+			function getManilaLocalDate(isoOrNow) {
+				const d = isoOrNow ? new Date(isoOrNow) : new Date();
+				return new Intl.DateTimeFormat("en-CA", {
+					timeZone: "Asia/Manila",
+				}).format(d);
+			}
+
+			function escapeHtml(str) {
+				return String(str ?? "")
+					.replace(/&/g, "&amp;")
+					.replace(/</g, "&lt;")
+					.replace(/>/g, "&gt;")
+					.replace(/"/g, "&quot;");
+			}
+
+			function formatCurrency(val) {
+				const num = Number(val) || 0;
+				return (
+					"₱" +
+					num.toLocaleString("en-PH", {
+						minimumFractionDigits: 2,
+						maximumFractionDigits: 2,
+					})
+				);
+			}
+
+			function formatCompactPeso(strVal) {
+				if (!strVal) return "₱0";
+				if (strVal.endsWith(".")) return "₱" + strVal;
+				const num = parseFloat(strVal);
+				if (isNaN(num)) return "₱0";
+				if (strVal.includes(".")) {
+					const parts = strVal.split(".");
+					return (
+						"₱" +
+						Number(parts[0] || 0).toLocaleString("en-PH") +
+						"." +
+						parts[1]
+					);
+				}
+				return "₱" + num.toLocaleString("en-PH");
+			}
+
+			function loadState() {
+				try {
+					sales =
+						JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES)) ||
+						[];
+					expenses =
+						JSON.parse(
+							localStorage.getItem(STORAGE_KEYS.EXPENSES)
+						) || [];
+					auditLogs =
+						JSON.parse(localStorage.getItem(STORAGE_KEYS.AUDIT)) ||
+						[];
+					outbox =
+						JSON.parse(localStorage.getItem(STORAGE_KEYS.OUTBOX)) ||
+						[];
+					settings = {
+						...DEFAULT_SETTINGS,
+						...(JSON.parse(
+							localStorage.getItem(STORAGE_KEYS.SETTINGS)
+						) || {}),
+					};
+				} catch (e) {
+					sales = [];
+					expenses = [];
+					auditLogs = [];
+					outbox = [];
+					settings = { ...DEFAULT_SETTINGS };
+				}
+			}
+
+			function persistSales() {
+				try {
+					localStorage.setItem(
+						STORAGE_KEYS.SALES,
+						JSON.stringify(sales)
+					);
+				} catch (e) {}
+			}
+			function persistExpenses() {
+				try {
+					localStorage.setItem(
+						STORAGE_KEYS.EXPENSES,
+						JSON.stringify(expenses)
+					);
+				} catch (e) {}
+			}
+			function persistAudit() {
+				try {
+					if (auditLogs.length > 1500)
+						auditLogs = auditLogs.slice(0, 1500);
+					localStorage.setItem(
+						STORAGE_KEYS.AUDIT,
+						JSON.stringify(auditLogs)
+					);
+				} catch (e) {}
+				updateAuditBadges();
+			}
+			function persistOutbox() {
+				try {
+					localStorage.setItem(
+						STORAGE_KEYS.OUTBOX,
+						JSON.stringify(outbox)
+					);
+				} catch (e) {}
+				updateCloudStatusUI();
+			}
+			function persistSettings() {
+				try {
+					localStorage.setItem(
+						STORAGE_KEYS.SETTINGS,
+						JSON.stringify(settings)
+					);
+				} catch (e) {}
+				updateCloudStatusUI();
+			}
+
+			// =========================================================================
+			// AUDIO & TOAST HELPERS
+			// =========================================================================
+			function playChime(type = "success") {
+				try {
+					const AudioCtx =
+						window.AudioContext || window.webkitAudioContext;
+					if (!AudioCtx) return;
+					const ctx = new AudioCtx();
+					const now = ctx.currentTime;
+					if (type === "success") {
+						[587.33, 880].forEach((freq, idx) => {
+							const osc = ctx.createOscillator();
+							const gain = ctx.createGain();
+							osc.type = "sine";
+							osc.frequency.setValueAtTime(
+								freq,
+								now + idx * 0.08
+							);
+							gain.gain.setValueAtTime(0.08, now + idx * 0.08);
+							gain.gain.exponentialRampToValueAtTime(
+								0.001,
+								now + idx * 0.08 + 0.22
+							);
+							osc.connect(gain);
+							gain.connect(ctx.destination);
+							osc.start(now + idx * 0.08);
+							osc.stop(now + idx * 0.08 + 0.23);
+						});
+					} else {
+						const osc = ctx.createOscillator();
+						const gain = ctx.createGain();
+						osc.type = "triangle";
+						osc.frequency.setValueAtTime(720, now);
+						gain.gain.setValueAtTime(0.04, now);
+						gain.gain.exponentialRampToValueAtTime(
+							0.001,
+							now + 0.06
+						);
+						osc.connect(gain);
+						gain.connect(ctx.destination);
+						osc.start(now);
+						osc.stop(now + 0.065);
+					}
+				} catch (e) {}
+			}
+
+			let toastTimeout = null;
+			function showToast(msg) {
+				const el = document.getElementById("toastNotification");
+				el.textContent = msg;
+				el.classList.remove("translate-y-20", "opacity-0");
+				el.classList.add("translate-y-0", "opacity-100");
+				clearTimeout(toastTimeout);
+				toastTimeout = setTimeout(() => {
+					el.classList.remove("translate-y-0", "opacity-100");
+					el.classList.add("translate-y-20", "opacity-0");
+				}, 2600);
+			}
+
+			// =========================================================================
+			// CLOUDFLARE WORKERS + D1 OFFLINE-FIRST SYNC ENGINE
+			// =========================================================================
+			function getCleanWorkerUrl() {
+				return String(settings.cfWorkerUrl || "")
+					.trim()
+					.replace(/\/+$/, "");
+			}
+
+			function isCloudConfigured() {
+				return Boolean(
+					getCleanWorkerUrl() &&
+						String(settings.cfAccessKey || "").trim()
+				);
+			}
+
+			function getAuthHeaders() {
+				return {
+					Authorization:
+						"Bearer " + String(settings.cfAccessKey || "").trim(),
+					"Content-Type": "application/json",
+				};
+			}
+
+			function enqueueOutbox(method, path, body = null, meta = {}) {
+				if (!isCloudConfigured()) return;
+				outbox.push({
+					outboxId:
+						"ob_" +
+						Date.now() +
+						"_" +
+						Math.random().toString(36).slice(2, 7),
+					method,
+					path,
+					body,
+					meta,
+					createdAt: new Date().toISOString(),
+				});
+				persistOutbox();
+
+				if (settings.cfAutoSync && navigator.onLine) {
+					flushOutbox(false);
+				}
+			}
+
+			function updateCloudStatusUI() {
+				const pill = document.getElementById("cloudStatusPill");
+				const icon = document.getElementById("cloudStatusIcon");
+				const text = document.getElementById("cloudStatusText");
+				const stateEl = document.getElementById("cfStateText");
+				const lastEl = document.getElementById("cfLastSyncedText");
+				const pendingEl = document.getElementById("cfPendingCountText");
+
+				const pendingCount = outbox.length;
+				if (pendingEl)
+					pendingEl.textContent = `${pendingCount} ${
+						pendingCount === 1 ? "action" : "actions"
+					}`;
+				if (lastEl) {
+					lastEl.textContent = settings.cfLastSyncedAt
+						? new Date(settings.cfLastSyncedAt).toLocaleString(
+								"en-US",
+								{
+									timeZone: "Asia/Manila",
+									month: "short",
+									day: "numeric",
+									hour: "numeric",
+									minute: "2-digit",
+								}
+						  )
+						: "Never";
+				}
+
+				if (!isCloudConfigured()) {
+					pill.className =
+						"flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-slate-100 border border-slate-200 text-slate-600 text-[11px] sm:text-xs font-extrabold transition shadow-xs";
+					icon.textContent = "☁️";
+					text.textContent = "Local";
+					if (stateEl)
+						stateEl.textContent = "Local Only (No Worker URL/Key)";
+					return;
+				}
+
+				if (cloudAuthError) {
+					pill.className =
+						"flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-rose-100 border border-rose-300 text-rose-700 text-[11px] sm:text-xs font-extrabold transition shadow-xs";
+					icon.textContent = "⚠️";
+					text.textContent = "Auth Error";
+					if (stateEl)
+						stateEl.textContent =
+							"Auth Error (401/403 — Check Key)";
+					return;
+				}
+
+				if (!navigator.onLine) {
+					pill.className =
+						"flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-amber-100 border border-amber-300 text-amber-800 text-[11px] sm:text-xs font-extrabold transition shadow-xs";
+					icon.textContent = "☁️";
+					text.textContent =
+						pendingCount > 0
+							? `Offline (${pendingCount})`
+							: "Offline";
+					if (stateEl)
+						stateEl.textContent = "Offline — Saving Locally";
+					return;
+				}
+
+				if (pendingCount > 0) {
+					pill.className =
+						"flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-sky-100 border border-sky-300 text-sky-800 text-[11px] sm:text-xs font-extrabold transition shadow-xs";
+					icon.textContent = "☁️";
+					text.textContent = `Pending (${pendingCount})`;
+					if (stateEl)
+						stateEl.textContent = `Uploading ${pendingCount} queued item(s)...`;
+					return;
+				}
+
+				pill.className =
+					"flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] sm:text-xs font-extrabold transition shadow-xs";
+				icon.textContent = "☁️";
+				text.textContent = "Synced";
+				if (stateEl) stateEl.textContent = "Connected & Synced";
+			}
+
+			function handleCloudPillClick() {
+				if (!isAdminUnlocked) return;
+				if (!isCloudConfigured()) {
+					switchTab("settings");
+					showToast(
+						"Configure Cloudflare Worker URL & Key in Settings."
+					);
+					return;
+				}
+				syncNow(true);
+			}
+
+			async function flushOutbox(showFeedback = false) {
+				if (
+					isSyncing ||
+					!isCloudConfigured() ||
+					!navigator.onLine ||
+					outbox.length === 0
+				)
+					return;
+				isSyncing = true;
+				const baseUrl = getCleanWorkerUrl();
+				let syncedCount = 0;
+
+				try {
+					const snapshot = [...outbox];
+					for (const action of snapshot) {
+						try {
+							const opts = {
+								method: action.method,
+								headers: getAuthHeaders(),
+							};
+							if (
+								action.body !== null &&
+								action.body !== undefined
+							) {
+								opts.body = JSON.stringify(action.body);
+							}
+							const res = await fetch(
+								baseUrl + action.path,
+								opts
+							);
+
+							if (res.status === 401 || res.status === 403) {
+								cloudAuthError = true;
+								updateCloudStatusUI();
+								if (showFeedback)
+									showToast(
+										"Cloud Auth Error (401/403). Check Access Key."
+									);
+								break;
+							}
+
+							if (res.ok) {
+								cloudAuthError = false;
+								outbox = outbox.filter(
+									(x) => x.outboxId !== action.outboxId
+								);
+								syncedCount++;
+								persistOutbox();
+							} else {
+								// Keep in outbox for retry
+								if (showFeedback)
+									showToast(
+										`Sync paused (HTTP ${res.status})`
+									);
+								break;
+							}
+						} catch (netErr) {
+							// Network unreachable, stop flushing cleanly
+							break;
+						}
+					}
+
+					if (syncedCount > 0) {
+						settings.cfLastSyncedAt = new Date().toISOString();
+						persistSettings();
+						if (showFeedback)
+							showToast(
+								`Synced ${syncedCount} pending action(s) to D1!`
+							);
+					}
+				} finally {
+					isSyncing = false;
+					updateCloudStatusUI();
+				}
+			}
+
+			function getPendingDeleteIds(type) {
+				const ids = new Set();
+				outbox.forEach((a) => {
+					if (
+						type === "expense" &&
+						a.method === "DELETE" &&
+						a.path.startsWith("/api/expenses/")
+					) {
+						ids.add(a.path.replace("/api/expenses/", ""));
+					}
+					if (
+						type === "sale_void" &&
+						a.method === "POST" &&
+						a.path.endsWith("/void")
+					) {
+						const match = a.path.match(
+							/^\/api\/sales\/([^/]+)\/void$/
+						);
+						if (match) ids.add(match[1]);
+					}
+				});
+				return ids;
+			}
+
+			function getPendingCreateIds(type) {
+				const ids = new Set();
+				outbox.forEach((a) => {
+					if (
+						type === "sale" &&
+						a.method === "POST" &&
+						a.path === "/api/sales" &&
+						a.body?.id
+					)
+						ids.add(a.body.id);
+					if (
+						type === "expense" &&
+						a.method === "POST" &&
+						a.path === "/api/expenses" &&
+						a.body?.id
+					)
+						ids.add(a.body.id);
+					if (
+						type === "audit" &&
+						a.method === "POST" &&
+						a.path === "/api/audit" &&
+						a.body?.id
+					)
+						ids.add(a.body.id);
+				});
+				return ids;
+			}
+
+			function normalizeServerSale(row) {
+				let parsedItems = [];
+				if (Array.isArray(row.items)) {
+					parsedItems = row.items;
+				} else if (typeof row.items_json === "string") {
+					try {
+						parsedItems = JSON.parse(row.items_json);
+					} catch (e) {
+						parsedItems = [];
+					}
+				} else if (typeof row.items === "string") {
+					try {
+						parsedItems = JSON.parse(row.items);
+					} catch (e) {
+						parsedItems = [];
+					}
+				}
+				return {
+					id: row.id,
+					local_date:
+						row.local_date || getManilaLocalDate(row.created_at),
+					created_at: row.created_at || new Date().toISOString(),
+					items: parsedItems,
+					subtotal: Number(row.subtotal) || 0,
+					discount_type: row.discount_type || "amount",
+					discount_value: Number(row.discount_value) || 0,
+					discount_amount: Number(row.discount_amount) || 0,
+					total: Number(row.total) || 0,
+					payment_method: row.payment_method || "Cash",
+					amount_rendered: Number(row.amount_rendered) || 0,
+					change_due: Number(row.change_due) || 0,
+					voided: Boolean(Number(row.voided) || row.voided === true),
+					device_name: row.device_name || "Unknown",
+				};
+			}
+
+			async function pullOwnerData(showFeedback = false) {
+				if (
+					!isCloudConfigured() ||
+					settings.cfDeviceRole !== "owner" ||
+					!navigator.onLine
+				)
+					return;
+				const baseUrl = getCleanWorkerUrl();
+				const dateParam = "all";
+
+				try {
+					const [salesRes, expRes, auditRes] = await Promise.all([
+						fetch(`${baseUrl}/api/sales?date=${dateParam}`, {
+							headers: getAuthHeaders(),
+						}),
+						fetch(`${baseUrl}/api/expenses?date=${dateParam}`, {
+							headers: getAuthHeaders(),
+						}),
+						fetch(`${baseUrl}/api/audit?date=${dateParam}`, {
+							headers: getAuthHeaders(),
+						}),
+					]);
+
+					if (
+						salesRes.status === 401 ||
+						salesRes.status === 403 ||
+						expRes.status === 401 ||
+						expRes.status === 403
+					) {
+						cloudAuthError = true;
+						updateCloudStatusUI();
+						if (showFeedback)
+							showToast(
+								"Cloud Auth Error (401/403). Check Owner Access Key."
+							);
+						return;
+					}
+
+					cloudAuthError = false;
+					const pendingVoidSaleIds = getPendingDeleteIds("sale_void");
+					const pendingDeleteExpIds = getPendingDeleteIds("expense");
+					const pendingSaleIds = getPendingCreateIds("sale");
+					const pendingExpIds = getPendingCreateIds("expense");
+					const pendingAuditIds = getPendingCreateIds("audit");
+
+					if (salesRes.ok) {
+						const data = await salesRes.json();
+						if (data.ok && Array.isArray(data.sales)) {
+							const merged = new Map();
+							data.sales.forEach((raw) => {
+								const s = normalizeServerSale(raw);
+								if (pendingVoidSaleIds.has(s.id))
+									s.voided = true;
+								merged.set(s.id, s);
+							});
+							sales.forEach((local) => {
+								if (
+									!merged.has(local.id) &&
+									pendingSaleIds.has(local.id)
+								) {
+									merged.set(local.id, local);
+								}
+							});
+							sales = Array.from(merged.values()).sort(
+								(a, b) =>
+									new Date(b.created_at) -
+									new Date(a.created_at)
+							);
+							persistSales();
+						}
+					}
+
+					if (expRes.ok) {
+						const data = await expRes.json();
+						if (data.ok && Array.isArray(data.expenses)) {
+							const merged = new Map();
+							data.expenses.forEach((raw) => {
+								if (!pendingDeleteExpIds.has(raw.id)) {
+									merged.set(raw.id, {
+										id: raw.id,
+										local_date:
+											raw.local_date ||
+											getManilaLocalDate(raw.created_at),
+										created_at:
+											raw.created_at ||
+											new Date().toISOString(),
+										description: raw.description || "",
+										category: raw.category || "General",
+										source: raw.source || "Cash Drawer",
+										amount: Number(raw.amount) || 0,
+										device_name:
+											raw.device_name || "Unknown",
+									});
+								}
+							});
+							expenses.forEach((local) => {
+								if (
+									!merged.has(local.id) &&
+									pendingExpIds.has(local.id)
+								) {
+									merged.set(local.id, local);
+								}
+							});
+							expenses = Array.from(merged.values()).sort(
+								(a, b) =>
+									new Date(b.created_at) -
+									new Date(a.created_at)
+							);
+							persistExpenses();
+						}
+					}
+
+					if (auditRes.ok) {
+						const data = await auditRes.json();
+						if (data.ok && Array.isArray(data.auditLogs)) {
+							const merged = new Map();
+							data.auditLogs.forEach((raw) => {
+								merged.set(raw.id, {
+									id: raw.id,
+									local_date:
+										raw.local_date ||
+										getManilaLocalDate(raw.created_at),
+									created_at:
+										raw.created_at ||
+										new Date().toISOString(),
+									category: raw.category || "general",
+									action: raw.action || "Event",
+									details: raw.details || "",
+									amount: Number(raw.amount) || 0,
+									device_name: raw.device_name || "Unknown",
+								});
+							});
+							auditLogs.forEach((local) => {
+								if (
+									!merged.has(local.id) &&
+									pendingAuditIds.has(local.id)
+								) {
+									merged.set(local.id, local);
+								}
+							});
+							auditLogs = Array.from(merged.values()).sort(
+								(a, b) =>
+									new Date(b.created_at) -
+									new Date(a.created_at)
+							);
+							persistAudit();
+						}
+					}
+
+					settings.cfLastSyncedAt = new Date().toISOString();
+					persistSettings();
+
+					if (activeAdminTab === "expenses") renderExpensesView();
+					if (activeAdminTab === "reports") renderReports();
+					if (showFeedback)
+						showToast("Cloud data refreshed from Cloudflare D1!");
+				} catch (err) {
+					if (showFeedback)
+						showToast("Could not reach Cloudflare Worker.");
+				}
+			}
+
+			async function syncNow(showFeedback = false) {
+				if (!isCloudConfigured()) {
+					if (showFeedback)
+						showToast(
+							"Enter Worker URL & Access Key in Settings first."
+						);
+					return;
+				}
+				await flushOutbox(showFeedback);
+				if (settings.cfDeviceRole === "owner") {
+					await pullOwnerData(showFeedback);
+				}
+				updateCloudStatusUI();
+			}
+
+			async function saveAndTestCloudConnection() {
+				const urlInput = document
+					.getElementById("cfWorkerUrlInput")
+					.value.trim()
+					.replace(/\/+$/, "");
+				const deviceName =
+					document.getElementById("cfDeviceNameInput").value.trim() ||
+					"POS Device";
+				const deviceRole =
+					document.getElementById("cfDeviceRoleSelect").value;
+				const accessKey = document
+					.getElementById("cfAccessKeyInput")
+					.value.trim();
+				const autoSync =
+					document.getElementById("cfAutoSyncToggle").checked;
+
+				settings.cfWorkerUrl = urlInput;
+				settings.cfDeviceName = deviceName;
+				settings.cfDeviceRole = deviceRole;
+				settings.cfAccessKey = accessKey;
+				settings.cfAutoSync = autoSync;
+				cloudAuthError = false;
+				persistSettings();
+
+				if (!urlInput || !accessKey) {
+					showToast("Saved as Local Only (Worker URL or Key blank).");
+					renderSettingsView();
+					return;
+				}
+
+				try {
+					const res = await fetch(urlInput + "/api/ping", {
+						method: "GET",
+						headers: getAuthHeaders(),
+					});
+					if (res.status === 401 || res.status === 403) {
+						cloudAuthError = true;
+						updateCloudStatusUI();
+						showToast(
+							"Connection failed: Invalid Access Key (401/403)."
+						);
+						return;
+					}
+					if (!res.ok) {
+						showToast(`Worker responded with HTTP ${res.status}.`);
+						return;
+					}
+					const data = await res.json();
+					lastCloudRoleVerified = data.role || deviceRole;
+					settings.cfLastSyncedAt = new Date().toISOString();
+					persistSettings();
+					playChime("success");
+					showToast(
+						`Connected! Verified role: ${lastCloudRoleVerified.toUpperCase()}`
+					);
+					renderSettingsView();
+					if (autoSync) syncNow(false);
+				} catch (err) {
+					showToast(
+						"Saved settings, but could not reach Worker URL right now."
+					);
+				}
+			}
+
+			function confirmClearOutbox() {
+				if (outbox.length === 0) {
+					showToast("Pending queue is already empty.");
+					return;
+				}
+				if (
+					confirm(
+						`Clear ${outbox.length} unsynced action(s) from local pending queue?`
+					)
+				) {
+					outbox = [];
+					persistOutbox();
+					showToast("Local pending queue cleared.");
+				}
+			}
+
+			// Audit Logger Helper (logs locally & queues to Cloudflare D1)
+			function logAuditEvent(category, action, details, amount = 0) {
+				const nowIso = new Date().toISOString();
+				const entry = {
+					id:
+						"AUD-" +
+						Date.now() +
+						"-" +
+						Math.random().toString(36).slice(2, 6),
+					local_date: getManilaLocalDate(nowIso),
+					created_at: nowIso,
+					category,
+					action,
+					details,
+					amount: Number(amount) || 0,
+					device_name: settings.cfDeviceName || "Counter iPad",
+				};
+				auditLogs.unshift(entry);
+				persistAudit();
+				enqueueOutbox("POST", "/api/audit", entry);
+			}
+
+			function updateAuditBadges() {
+				const alertCount = auditLogs.filter(
+					(l) =>
+						l.category === "carts" ||
+						l.category === "discounts" ||
+						l.action === "Failed PIN Attempt" ||
+						l.action === "Sale Voided"
+				).length;
+				const navBadge = document.getElementById("navAuditBadge");
+				const subBadge = document.getElementById("subtabAuditCount");
+				if (navBadge) {
+					if (alertCount > 0) {
+						navBadge.textContent =
+							alertCount > 99 ? "99+" : alertCount;
+						navBadge.classList.remove("hidden");
+					} else {
+						navBadge.classList.add("hidden");
+					}
+				}
+				if (subBadge) subBadge.textContent = auditLogs.length;
+			}
+
+			// =========================================================================
+			// LIVE CLOCK (ASIA/MANILA) & AUTO-LOCK TIMER
+			// =========================================================================
+			function updateLiveClock() {
+				const now = new Date();
+				document.getElementById("liveTime").textContent =
+					now.toLocaleTimeString("en-US", {
+						timeZone: "Asia/Manila",
+						hour: "numeric",
+						minute: "2-digit",
+						second: "2-digit",
+						hour12: true,
+					});
+				document.getElementById("liveDate").textContent =
+					now.toLocaleDateString("en-US", {
+						timeZone: "Asia/Manila",
+						weekday: "short",
+						month: "short",
+						day: "numeric",
+						year: "numeric",
+					});
+			}
+
+			function resetInactivityTimer() {
+				clearTimeout(autoLockTimer);
+				if (!isAdminUnlocked) return;
+				const mins = Number(settings.autoLockMinutes) || 0;
+				if (mins > 0) {
+					autoLockTimer = setTimeout(
+						() => lockAdminMode(true),
+						mins * 60 * 1000
+					);
+				}
+			}
+
+			["click", "touchstart", "keydown"].forEach((evt) => {
+				document.addEventListener(evt, resetInactivityTimer, {
+					passive: true,
+				});
+			});
+
+			// =========================================================================
+			// STEALTH ADMIN UNLOCK & TAP-ONLY PIN MODAL
+			// =========================================================================
+			function handleBrandHeaderTap() {
+				if (isAdminUnlocked) return;
+				headerTapCount++;
+				clearTimeout(headerTapTimer);
+				headerTapTimer = setTimeout(() => {
+					headerTapCount = 0;
+				}, 1800);
+				if (headerTapCount >= 5) {
+					headerTapCount = 0;
+					openPinModal("unlock");
+				}
+			}
+
+			function openPinModal(mode = "unlock") {
+				pinModalMode = mode;
+				pinEntry = "";
+				document.getElementById("pinErrorMsg").classList.add("hidden");
+				if (mode === "change") {
+					document.getElementById("pinModalTitle").textContent =
+						"🔢 Set New Admin PIN";
+					document.getElementById("pinModalSubtitle").textContent =
+						"Tap 4 new digits";
+				} else {
+					document.getElementById("pinModalTitle").textContent =
+						"🔐 Admin Unlock";
+					document.getElementById("pinModalSubtitle").textContent =
+						"Enter 4-digit PIN (tap-only)";
+				}
+				renderPinDots();
+				const modal = document.getElementById("pinModal");
+				modal.classList.remove("hidden");
+				modal.classList.add("flex");
+			}
+
+			function closePinModal() {
+				const modal = document.getElementById("pinModal");
+				modal.classList.add("hidden");
+				modal.classList.remove("flex");
+				pinEntry = "";
+			}
+
+			function renderPinDots() {
+				document.querySelectorAll(".pin-dot").forEach((dot, idx) => {
+					if (idx < pinEntry.length) {
+						dot.classList.remove("bg-white", "border-purple-400");
+						dot.classList.add(
+							"bg-purple-600",
+							"border-purple-600",
+							"scale-110"
+						);
+					} else {
+						dot.classList.add("bg-white", "border-purple-400");
+						dot.classList.remove(
+							"bg-purple-600",
+							"border-purple-600",
+							"scale-110"
+						);
+					}
+				});
+			}
+
+			function pressPinDigit(digit) {
+				if (pinEntry.length >= 4) return;
+				playChime("tap");
+				pinEntry += digit;
+				document.getElementById("pinErrorMsg").classList.add("hidden");
+				renderPinDots();
+
+				if (pinEntry.length === 4) {
+					setTimeout(() => {
+						if (pinModalMode === "change") {
+							settings.adminPin = pinEntry;
+							persistSettings();
+							closePinModal();
+							playChime("success");
+							showToast("New 4-digit Admin PIN saved!");
+							return;
+						}
+
+						if (pinEntry === String(settings.adminPin || "1234")) {
+							closePinModal();
+							unlockAdminMode();
+						} else {
+							logAuditEvent(
+								"security",
+								"Failed PIN Attempt",
+								"Incorrect 4-digit PIN entered on Admin PIN pad."
+							);
+							document
+								.getElementById("pinErrorMsg")
+								.classList.remove("hidden");
+							const card =
+								document.getElementById("pinModalCard");
+							card.classList.remove("animate-shake");
+							void card.offsetWidth;
+							card.classList.add("animate-shake");
+							pinEntry = "";
+							renderPinDots();
+						}
+					}, 120);
+				}
+			}
+
+			function backspacePinDigit() {
+				pinEntry = pinEntry.slice(0, -1);
+				renderPinDots();
+			}
+
+			function clearPinEntry() {
+				pinEntry = "";
+				document.getElementById("pinErrorMsg").classList.add("hidden");
+				renderPinDots();
+			}
+
+			function unlockAdminMode() {
+				isAdminUnlocked = true;
+				document
+					.getElementById("cashierStatusBtn")
+					.classList.add("hidden");
+				const lockBtn = document.getElementById("lockAdminBtn");
+				lockBtn.classList.remove("hidden");
+				lockBtn.classList.add("flex");
+				document
+					.getElementById("adminNavBar")
+					.classList.remove("hidden");
+				updateAuditBadges();
+				resetInactivityTimer();
+				playChime("success");
+				showToast("Admin Mode Unlocked");
+				if (
+					isCloudConfigured() &&
+					settings.cfDeviceRole === "owner" &&
+					settings.cfAutoSync
+				) {
+					pullOwnerData(false);
+				}
+			}
+
+			function lockAdminMode(fromAutoLock = false) {
+				isAdminUnlocked = false;
+				clearTimeout(autoLockTimer);
+				document
+					.getElementById("cashierStatusBtn")
+					.classList.remove("hidden");
+				const lockBtn = document.getElementById("lockAdminBtn");
+				lockBtn.classList.add("hidden");
+				lockBtn.classList.remove("flex");
+				document.getElementById("adminNavBar").classList.add("hidden");
+				switchTab("register");
+				showToast(
+					fromAutoLock
+						? "Auto-locked to Cashier Mode"
+						: "Locked to Cashier Mode"
+				);
+			}
+
+			function switchTab(tabName) {
+				if (!isAdminUnlocked && tabName !== "register") return;
+				activeAdminTab = tabName;
+
+				["register", "expenses", "reports", "settings"].forEach((t) => {
+					const viewEl = document.getElementById(`view-${t}`);
+					if (t === tabName) viewEl.classList.remove("hidden");
+					else viewEl.classList.add("hidden");
+				});
+
+				document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+					const isCurrent = btn.dataset.tab === tabName;
+					if (isCurrent) {
+						btn.classList.add(
+							"bg-purple-600",
+							"text-white",
+							"shadow-sm"
+						);
+						btn.classList.remove(
+							"text-slate-600",
+							"hover:bg-white/70"
+						);
+					} else {
+						btn.classList.remove(
+							"bg-purple-600",
+							"text-white",
+							"shadow-sm"
+						);
+						btn.classList.add(
+							"text-slate-600",
+							"hover:bg-white/70"
+						);
+					}
+				});
+
+				if (tabName === "expenses") renderExpensesView();
+				if (tabName === "reports") renderReports();
+				if (tabName === "settings") renderSettingsView();
+			}
+
+			function switchReportSubTab(subTab) {
+				activeReportSubTab = subTab;
+				["sales", "expenses", "audit"].forEach((st) => {
+					const el = document.getElementById(`reportSubView-${st}`);
+					if (st === subTab) el.classList.remove("hidden");
+					else el.classList.add("hidden");
+				});
+
+				document
+					.querySelectorAll(".report-subtab-btn")
+					.forEach((btn) => {
+						const active = btn.dataset.subtab === subTab;
+						if (active) {
+							btn.className =
+								"report-subtab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition bg-purple-600 text-white shadow-xs";
+						} else {
+							btn.className =
+								"report-subtab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition bg-white text-slate-600 border border-purple-100 hover:bg-purple-50";
+						}
+					});
+			}
+
+			// =========================================================================
+			// REGISTER CALCULATOR LOGIC & RENDERING
+			// =========================================================================
+			function computeRegisterTotals() {
+				const currentPrice = parseFloat(regState.priceStr) || 0;
+				const tapeSum = regState.tapeItems.reduce(
+					(sum, item) => sum + item.amount,
+					0
+				);
+				const subtotal = tapeSum + currentPrice;
+
+				const rawDiscount = parseFloat(regState.discountStr) || 0;
+				let discountAmount = 0;
+				if (regState.discountMode === "PCT") {
+					const clampedPct = Math.min(100, Math.max(0, rawDiscount));
+					discountAmount = (subtotal * clampedPct) / 100;
+				} else {
+					discountAmount = Math.min(
+						subtotal,
+						Math.max(0, rawDiscount)
+					);
+				}
+
+				const totalDue = Math.max(0, subtotal - discountAmount);
+				const amountRendered =
+					regState.paymentMethod === "GCash" ||
+					regState.paymentMethod === "Bank QR"
+						? totalDue
+						: parseFloat(regState.renderedStr) || 0;
+				const changeDue = amountRendered - totalDue;
+
+				return {
+					currentPrice,
+					tapeSum,
+					subtotal,
+					rawDiscount,
+					discountAmount,
+					totalDue,
+					amountRendered,
+					changeDue,
+				};
+			}
+
+			function setActiveField(field) {
+				regState.activeField = field;
+				playChime("tap");
+				renderRegister();
+			}
+
+			function toggleDiscountMode(event) {
+				if (event) event.stopPropagation();
+				regState.discountMode =
+					regState.discountMode === "PHP" ? "PCT" : "PHP";
+				regState.activeField = "discount";
+				playChime("tap");
+				syncDigitalRenderedIfNeeded();
+				renderRegister();
+			}
+
+			function appendNumericString(currentStr, key, maxDecimals = 2) {
+				if (key === ".") {
+					if (currentStr.includes(".")) return currentStr;
+					return currentStr === "" ? "0." : currentStr + ".";
+				}
+				if (key === "00") {
+					if (currentStr === "" || currentStr === "0") return "0";
+					if (currentStr.includes(".")) {
+						const decPart = currentStr.split(".")[1];
+						if (decPart.length >= maxDecimals) return currentStr;
+						if (decPart.length === maxDecimals - 1)
+							return currentStr + "0";
+					}
+					return currentStr + "00";
+				}
+				if (currentStr === "0") return key === "0" ? "0" : key;
+				if (currentStr.includes(".")) {
+					const decPart = currentStr.split(".")[1];
+					if (decPart.length >= maxDecimals) return currentStr;
+				}
+				if (currentStr.replace(".", "").length >= 9) return currentStr;
+				return currentStr + key;
+			}
+
+			function handleNumpadPress(key) {
+				playChime("tap");
+				const field = regState.activeField;
+
+				if (key === "AC") {
+					clearAllRegister(true);
+					return;
+				}
+
+				if (key === "C") {
+					if (field === "price") regState.priceStr = "";
+					if (field === "discount") regState.discountStr = "";
+					if (field === "rendered") {
+						regState.renderedStr = "";
+						regState.renderedTouched = false;
+					}
+					syncDigitalRenderedIfNeeded();
+					renderRegister();
+					return;
+				}
+
+				if (key === "ADD") {
+					const val = parseFloat(regState.priceStr) || 0;
+					if (val <= 0) {
+						showToast("Enter an Item Price first before tapping +");
+						return;
+					}
+					regState.tapeItems.push({
+						id:
+							"item_" +
+							Date.now() +
+							"_" +
+							Math.random().toString(36).slice(2, 6),
+						amount: val,
+					});
+					regState.priceStr = "";
+					regState.activeField = "price";
+					syncDigitalRenderedIfNeeded();
+					renderRegister();
+					return;
+				}
+
+				if (key === "BACK") {
+					if (field === "price")
+						regState.priceStr = regState.priceStr.slice(0, -1);
+					if (field === "discount")
+						regState.discountStr = regState.discountStr.slice(
+							0,
+							-1
+						);
+					if (field === "rendered") {
+						regState.renderedStr = regState.renderedStr.slice(
+							0,
+							-1
+						);
+						regState.renderedTouched =
+							regState.renderedStr.length > 0;
+					}
+					syncDigitalRenderedIfNeeded();
+					renderRegister();
+					return;
+				}
+
+				if (field === "price")
+					regState.priceStr = appendNumericString(
+						regState.priceStr,
+						key
+					);
+				else if (field === "discount")
+					regState.discountStr = appendNumericString(
+						regState.discountStr,
+						key
+					);
+				else if (field === "rendered") {
+					if (regState.paymentMethod !== "Cash")
+						regState.paymentMethod = "Cash";
+					regState.renderedStr = appendNumericString(
+						regState.renderedStr,
+						key
+					);
+					regState.renderedTouched = true;
+				}
+
+				syncDigitalRenderedIfNeeded();
+				renderRegister();
+			}
+
+			function applyDiscountPreset(mode, value) {
+				playChime("tap");
+				regState.discountMode = mode;
+				regState.discountStr = String(value);
+				regState.activeField = "discount";
+				syncDigitalRenderedIfNeeded();
+				renderRegister();
+			}
+
+			function applyQuickPrice(val) {
+				playChime("tap");
+				const { totalDue } = computeRegisterTotals();
+				const amount = val === "EXACT" ? totalDue : Number(val);
+				regState.priceStr =
+					amount > 0 ? String(Number(amount.toFixed(2))) : "";
+				regState.activeField = "price";
+				syncDigitalRenderedIfNeeded();
+				renderRegister();
+			}
+
+			function applyPesoBill(value) {
+				playChime("tap");
+				const { totalDue } = computeRegisterTotals();
+				const amount = value === "EXACT" ? totalDue : Number(value);
+				regState.paymentMethod = "Cash";
+				regState.renderedStr =
+					amount > 0 ? String(Number(amount.toFixed(2))) : "";
+				regState.renderedTouched = true;
+				regState.activeField = "rendered";
+				renderRegister();
+			}
+
+			function syncDigitalRenderedIfNeeded() {
+				if (
+					regState.paymentMethod === "GCash" ||
+					regState.paymentMethod === "Bank QR"
+				) {
+					const { totalDue } = computeRegisterTotals();
+					regState.renderedStr =
+						totalDue > 0 ? String(Number(totalDue.toFixed(2))) : "";
+				}
+			}
+
+			function selectPaymentMethod(method) {
+				playChime("tap");
+				regState.paymentMethod = method;
+				if (method === "GCash" || method === "Bank QR") {
+					const { totalDue } = computeRegisterTotals();
+					regState.renderedStr =
+						totalDue > 0 ? String(Number(totalDue.toFixed(2))) : "";
+				} else if (!regState.renderedTouched) {
+					regState.renderedStr = "";
+				}
+				renderRegister();
+			}
+
+			function removeTapeItem(id) {
+				playChime("tap");
+				const removed = regState.tapeItems.find(
+					(item) => item.id === id
+				);
+				if (removed) {
+					logAuditEvent(
+						"carts",
+						"Item Removed",
+						`Removed item worth ${formatCurrency(
+							removed.amount
+						)} from Current Sale Tape.`,
+						removed.amount
+					);
+				}
+				regState.tapeItems = regState.tapeItems.filter(
+					(item) => item.id !== id
+				);
+				syncDigitalRenderedIfNeeded();
+				renderRegister();
+			}
+
+			function clearAllRegister(logIfNonEmpty = false) {
+				if (logIfNonEmpty) {
+					const totals = computeRegisterTotals();
+					if (totals.subtotal > 0) {
+						logAuditEvent(
+							"carts",
+							"Cart Cleared",
+							`Cleared register with ${
+								regState.tapeItems.length +
+								(totals.currentPrice > 0 ? 1 : 0)
+							} item(s) worth ${formatCurrency(
+								totals.subtotal
+							)}.`,
+							totals.subtotal
+						);
+					}
+				}
+				regState.activeField = "price";
+				regState.priceStr = "";
+				regState.discountStr = "";
+				regState.renderedStr = "";
+				regState.renderedTouched = false;
+				regState.tapeItems = [];
+				regState.paymentMethod = "Cash";
+				renderRegister();
+			}
+
+			function renderRegister() {
+				const totals = computeRegisterTotals();
+
+				const fieldLabels = {
+					price: "Active: Item Price (₱)",
+					discount: "Active: Discount",
+					rendered: "Active: Amount Rendered (₱)",
+				};
+				const fieldBadgeColors = {
+					price: "text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full",
+					discount:
+						"text-xs font-extrabold text-pink-700 bg-pink-50 px-2.5 py-0.5 rounded-full",
+					rendered:
+						"text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full",
+				};
+				const indicatorEl = document.getElementById(
+					"activeFieldIndicator"
+				);
+				indicatorEl.textContent = fieldLabels[regState.activeField];
+				indicatorEl.className = fieldBadgeColors[regState.activeField];
+
+				const activeCardStyles = {
+					price: [
+						"border-[#7c3aed]",
+						"ring-4",
+						"ring-purple-100",
+						"bg-purple-50/40",
+					],
+					discount: [
+						"border-pink-500",
+						"ring-4",
+						"ring-pink-100",
+						"bg-pink-50/40",
+					],
+					rendered: [
+						"border-emerald-500",
+						"ring-4",
+						"ring-emerald-100",
+						"bg-emerald-50/40",
+					],
+				};
+
+				["price", "discount", "rendered"].forEach((field) => {
+					const card = document.getElementById(`card-${field}`);
+					const presetRow = document.getElementById(
+						`presets-${field}`
+					);
+					card.classList.remove(
+						"border-[#7c3aed]",
+						"ring-purple-100",
+						"bg-purple-50/40",
+						"border-pink-500",
+						"ring-pink-100",
+						"bg-pink-50/40",
+						"border-emerald-500",
+						"ring-emerald-100",
+						"bg-emerald-50/40",
+						"ring-4",
+						"border-purple-100",
+						"bg-white"
+					);
+					if (regState.activeField === field) {
+						card.classList.add(...activeCardStyles[field]);
+						if (presetRow) {
+							presetRow.classList.remove("hidden");
+							presetRow.classList.add("grid");
+						}
+					} else {
+						card.classList.add("border-purple-100", "bg-white");
+						if (presetRow) {
+							presetRow.classList.add("hidden");
+							presetRow.classList.remove("grid");
+						}
+					}
+				});
+
+				document.getElementById("display-price").textContent =
+					formatCompactPeso(regState.priceStr);
+
+				const pillPhp = document.getElementById("discPillPhp");
+				const pillPct = document.getElementById("discPillPct");
+				if (regState.discountMode === "PCT") {
+					pillPct.className =
+						"px-1 py-0.2 rounded bg-pink-600 text-white";
+					pillPhp.className = "px-1 py-0.2 rounded text-pink-700";
+					document.getElementById(
+						"display-discount"
+					).textContent = `${regState.discountStr || "0"}%`;
+				} else {
+					pillPhp.className =
+						"px-1 py-0.2 rounded bg-pink-600 text-white";
+					pillPct.className = "px-1 py-0.2 rounded text-pink-700";
+					document.getElementById("display-discount").textContent =
+						formatCompactPeso(regState.discountStr);
+				}
+
+				document.getElementById("display-rendered").textContent =
+					regState.paymentMethod !== "Cash"
+						? formatCurrency(totals.totalDue)
+						: formatCompactPeso(regState.renderedStr);
+
+				const tapeContainer =
+					document.getElementById("saleTapeContainer");
+				const totalItemsCount =
+					regState.tapeItems.length +
+					(totals.currentPrice > 0 ? 1 : 0);
+				document.getElementById(
+					"tapeItemCount"
+				).textContent = `${totalItemsCount} ${
+					totalItemsCount === 1 ? "item" : "items"
+				}`;
+
+				if (totalItemsCount === 0) {
+					tapeContainer.innerHTML = `
+          <div class="py-6 text-center text-xs font-medium text-slate-400 bg-lavender-50/70 rounded-2xl border border-dashed border-purple-200">
+            Tap numbers on the right keypad to ring up an item.<br/>Tap <strong class="text-purple-600">+</strong> to stack multiple items onto the tape.
+          </div>
+        `;
+				} else {
+					let rowsHtml = regState.tapeItems
+						.map(
+							(item, idx) => `
+          <div class="flex items-center justify-between bg-lavender-50/80 border border-purple-100 rounded-2xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-lg bg-purple-200/80 text-purple-800 text-[11px] font-extrabold flex items-center justify-center">${
+					idx + 1
+				}</span>
+              <span class="text-xs sm:text-sm font-bold text-slate-700">Item #${
+					idx + 1
+				}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="text-sm font-extrabold text-indigo-950 tabular-nums">${formatCurrency(
+					item.amount
+				)}</span>
+              <button type="button" onclick="removeTapeItem('${
+					item.id
+				}')" aria-label="Remove item"
+                class="w-6 h-6 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-black flex items-center justify-center">✕</button>
+            </div>
+          </div>
+        `
+						)
+						.join("");
+
+					if (totals.currentPrice > 0) {
+						const liveIdx = regState.tapeItems.length + 1;
+						rowsHtml += `
+            <div class="flex items-center justify-between bg-purple-50 border border-purple-300 rounded-2xl px-3.5 py-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-lg bg-[#7c3aed] text-white text-[11px] font-extrabold flex items-center justify-center">${liveIdx}</span>
+                <span class="text-xs sm:text-sm font-extrabold text-purple-900">${
+					regState.tapeItems.length === 0
+						? "Active Item"
+						: "Current Entry"
+				}</span>
+              </div>
+              <span class="text-sm font-black text-[#7c3aed] tabular-nums">${formatCurrency(
+					totals.currentPrice
+				)}</span>
+            </div>
+          `;
+					}
+					tapeContainer.innerHTML = rowsHtml;
+				}
+
+				document.getElementById("summarySubtotal").textContent =
+					formatCurrency(totals.subtotal);
+				document.getElementById("summaryDiscountLabel").textContent =
+					regState.discountMode === "PCT" && totals.rawDiscount > 0
+						? `Discount Applied (${totals.rawDiscount}%)`
+						: "Discount Applied";
+				document.getElementById(
+					"summaryDiscountVal"
+				).textContent = `-${formatCurrency(totals.discountAmount)}`;
+				document.getElementById("summaryTotalDue").textContent =
+					formatCurrency(totals.totalDue);
+
+				const changeBox = document.getElementById("changeStatusBox");
+				const changeTitle =
+					document.getElementById("changeStatusTitle");
+				const changeSub = document.getElementById("changeStatusSub");
+				const changeValEl = document.getElementById("summaryChangeDue");
+
+				const isInsufficient =
+					regState.paymentMethod === "Cash" &&
+					totals.totalDue > 0 &&
+					totals.amountRendered < totals.totalDue - 0.004;
+
+				if (isInsufficient) {
+					const shortBy = totals.totalDue - totals.amountRendered;
+					changeBox.className =
+						"mt-2 rounded-2xl p-3 bg-rose-50 border border-rose-200 flex items-center justify-between transition-colors";
+					changeTitle.className =
+						"text-xs font-extrabold uppercase tracking-wider text-rose-800";
+					changeTitle.textContent = "Insufficient Cash";
+					changeSub.className =
+						"text-[11px] font-semibold text-rose-600";
+					changeSub.textContent = `Short by ${formatCurrency(
+						shortBy
+					)}`;
+					changeValEl.className =
+						"text-2xl sm:text-3xl font-black text-rose-600 tabular-nums";
+					changeValEl.textContent = `-${formatCurrency(shortBy)}`;
+				} else {
+					const safeChange = Math.max(0, totals.changeDue);
+					changeBox.className =
+						"mt-2 rounded-2xl p-3 bg-emerald-50 border border-emerald-200 flex items-center justify-between transition-colors";
+					changeTitle.className =
+						"text-xs font-extrabold uppercase tracking-wider text-emerald-800";
+					changeTitle.textContent = "Change Due";
+					changeSub.className =
+						"text-[11px] font-medium text-emerald-700";
+					changeSub.textContent =
+						regState.paymentMethod === "Cash"
+							? "Return to customer"
+							: `Exact ${regState.paymentMethod} payment`;
+					changeValEl.className =
+						"text-2xl sm:text-3xl font-black text-emerald-700 tabular-nums";
+					changeValEl.textContent = formatCurrency(safeChange);
+				}
+
+				document.querySelectorAll(".pay-pill-btn").forEach((btn) => {
+					const method = btn.dataset.pay;
+					if (method === regState.paymentMethod) {
+						if (method === "Cash")
+							btn.className =
+								"pay-pill-btn py-3 px-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 shadow-xs transition";
+						else if (method === "GCash")
+							btn.className =
+								"pay-pill-btn py-3 px-2 rounded-2xl border-2 border-sky-500 bg-sky-50 text-sky-900 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 shadow-xs transition";
+						else
+							btn.className =
+								"pay-pill-btn py-3 px-2 rounded-2xl border-2 border-[#7c3aed] bg-purple-50 text-purple-900 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 shadow-xs transition";
+					} else {
+						btn.className =
+							"pay-pill-btn py-3 px-2 rounded-2xl border-2 border-purple-100 bg-lavender-50/60 hover:bg-white text-slate-600 font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1.5 transition";
+					}
+				});
+
+				const cashBillsBox = document.getElementById(
+					"cashQuickBillsContainer"
+				);
+				const showQrBtn = document.getElementById("showStoreQrBtn");
+				if (regState.paymentMethod === "Cash") {
+					cashBillsBox.classList.remove("hidden");
+					showQrBtn.classList.add("hidden");
+					showQrBtn.classList.remove("flex");
+				} else {
+					cashBillsBox.classList.add("hidden");
+					showQrBtn.classList.remove("hidden");
+					showQrBtn.classList.add("flex");
+					document.getElementById(
+						"showStoreQrBtnLabel"
+					).textContent = `Show Store QR to Customer (${regState.paymentMethod})`;
+				}
+
+				document.getElementById("completeSaleBtn").disabled = !(
+					totals.subtotal > 0 && !isInsufficient
+				);
+			}
+
+			// =========================================================================
+			// STORE QR MODAL
+			// =========================================================================
+			function openStoreQrModal() {
+				const { totalDue } = computeRegisterTotals();
+				const method = regState.paymentMethod;
+				const qrSrc =
+					method === "GCash" ? settings.gcashQr : settings.bankQr;
+				document.getElementById("qrModalBadge").textContent =
+					method === "GCash"
+						? "📱 GCash Payment"
+						: "🏦 Bank QR Payment";
+				document.getElementById("qrModalAmountDue").textContent =
+					formatCurrency(totalDue);
+
+				const container = document.getElementById(
+					"qrModalImageContainer"
+				);
+				if (qrSrc) {
+					container.innerHTML = `<img src="${qrSrc}" alt="${method} QR Code" class="max-h-64 w-auto rounded-2xl shadow-sm object-contain" />`;
+				} else {
+					container.innerHTML = `
+          <div class="text-3xl mb-2">📷</div>
+          <div class="text-sm font-extrabold text-indigo-950">No ${method} Image Uploaded Yet</div>
+          <p class="text-xs text-slate-500 mt-1">Ask Admin to unlock Settings and upload the ${method} QR code image.</p>
+        `;
+				}
+
+				const modal = document.getElementById("storeQrModal");
+				modal.classList.remove("hidden");
+				modal.classList.add("flex");
+			}
+
+			function closeStoreQrModal() {
+				const modal = document.getElementById("storeQrModal");
+				modal.classList.add("hidden");
+				modal.classList.remove("flex");
+			}
+
+			// =========================================================================
+			// COMPLETE SALE (OFFLINE-FIRST + QUEUE TO CLOUDFLARE D1)
+			// =========================================================================
+			function completeSale() {
+				const totals = computeRegisterTotals();
+				if (totals.subtotal <= 0) return;
+				if (
+					regState.paymentMethod === "Cash" &&
+					totals.amountRendered < totals.totalDue - 0.004
+				) {
+					showToast("Insufficient cash rendered.");
+					return;
+				}
+
+				const nowIso = new Date().toISOString();
+				const itemsList = [
+					...regState.tapeItems.map((i) => i.amount),
+					...(totals.currentPrice > 0 ? [totals.currentPrice] : []),
+				];
+
+				const saleRecord = {
+					id:
+						"SALE-" +
+						Date.now() +
+						"-" +
+						Math.random().toString(36).slice(2, 5),
+					local_date: getManilaLocalDate(nowIso),
+					created_at: nowIso,
+					items: itemsList,
+					subtotal: Number(totals.subtotal.toFixed(2)),
+					discount_type:
+						regState.discountMode === "PCT" ? "percent" : "amount",
+					discount_value: Number(totals.rawDiscount) || 0,
+					discount_amount: Number(totals.discountAmount.toFixed(2)),
+					total: Number(totals.totalDue.toFixed(2)),
+					payment_method: regState.paymentMethod,
+					amount_rendered: Number(totals.amountRendered.toFixed(2)),
+					change_due: Number(
+						Math.max(0, totals.changeDue).toFixed(2)
+					),
+					voided: false,
+					device_name: settings.cfDeviceName || "Counter iPad",
+				};
+
+				// 1. Always save locally first (never block checkout)
+				sales.unshift(saleRecord);
+				persistSales();
+
+				// 2. Queue to Cloudflare D1 outbox
+				enqueueOutbox("POST", "/api/sales", saleRecord);
+
+				// 3. Log Discount Applied audit event silently if applicable
+				if (saleRecord.discount_amount > 0) {
+					const label =
+						saleRecord.discount_type === "percent"
+							? `${saleRecord.discount_value}%`
+							: formatCurrency(saleRecord.discount_amount);
+					logAuditEvent(
+						"discounts",
+						"Discount Applied",
+						`Applied ${label} discount (-${formatCurrency(
+							saleRecord.discount_amount
+						)}) on ${saleRecord.id}.`,
+						saleRecord.discount_amount
+					);
+				}
+
+				playChime("success");
+
+				regState.lastSale = saleRecord;
+				document.getElementById("lastSaleMethodBadge").textContent =
+					saleRecord.payment_method;
+				document.getElementById("lastSaleTotal").textContent =
+					formatCurrency(saleRecord.total);
+				document.getElementById("lastSaleRendered").textContent =
+					formatCurrency(saleRecord.amount_rendered);
+				document.getElementById("lastSaleChange").textContent =
+					formatCurrency(saleRecord.change_due);
+				document
+					.getElementById("lastSaleBanner")
+					.classList.remove("hidden");
+
+				clearAllRegister(false);
+				showToast(
+					`Sale Completed • ${formatCurrency(saleRecord.total)}`
+				);
+			}
+
+			function dismissLastSaleBanner() {
+				document
+					.getElementById("lastSaleBanner")
+					.classList.add("hidden");
+			}
+
+			// =========================================================================
+			// ADMIN TAB 2: EXPENSES TRACKER
+			// =========================================================================
+			function renderExpenseCategories() {
+				document.getElementById("expenseCategoryPills").innerHTML =
+					EXPENSE_CATEGORIES.map((cat) => {
+						const active = expenseState.category === cat;
+						return `
+          <button type="button" onclick="selectExpenseCategory('${cat}')"
+            class="py-2 px-2.5 rounded-2xl border text-[11px] font-extrabold truncate transition ${
+				active
+					? "bg-pink-600 text-white border-pink-600 shadow-xs"
+					: "bg-lavender-50 hover:bg-pink-50 text-slate-700 border-purple-100"
+			}">${cat}</button>
+        `;
+					}).join("");
+			}
+
+			function selectExpenseCategory(cat) {
+				expenseState.category = cat;
+				playChime("tap");
+				renderExpenseCategories();
+			}
+
+			function selectExpenseSource(src) {
+				expenseState.source = src;
+				playChime("tap");
+				document.querySelectorAll(".exp-source-btn").forEach((btn) => {
+					if (btn.dataset.expSource === src)
+						btn.className =
+							"exp-source-btn py-2.5 px-2 rounded-2xl border-2 border-[#7c3aed] bg-purple-50 text-purple-900 text-xs font-extrabold transition";
+					else
+						btn.className =
+							"exp-source-btn py-2.5 px-2 rounded-2xl border-2 border-purple-100 bg-lavender-50 text-slate-600 text-xs font-extrabold transition";
+				});
+			}
+
+			function setExpenseDescription(text) {
+				document.getElementById("expenseDescriptionInput").value = text;
+				playChime("tap");
+			}
+
+			function setExpenseFilterAll() {
+				document.getElementById("expenseDateFilter").value = "";
+				renderExpensesView();
+			}
+
+			function pressExpenseKey(key) {
+				playChime("tap");
+				if (key === "C") expenseState.amountStr = "";
+				else if (key === "BACK")
+					expenseState.amountStr = expenseState.amountStr.slice(
+						0,
+						-1
+					);
+				else
+					expenseState.amountStr = appendNumericString(
+						expenseState.amountStr,
+						key
+					);
+				document.getElementById("expenseAmountDisplay").textContent =
+					formatCompactPeso(expenseState.amountStr);
+			}
+
+			function saveExpense() {
+				const amount = parseFloat(expenseState.amountStr) || 0;
+				if (amount <= 0) {
+					showToast("Enter a valid expense amount.");
+					return;
+				}
+
+				const nowIso = new Date().toISOString();
+				const description =
+					document
+						.getElementById("expenseDescriptionInput")
+						.value.trim() || expenseState.category;
+				const expRecord = {
+					id:
+						"EXP-" +
+						Date.now() +
+						"-" +
+						Math.random().toString(36).slice(2, 5),
+					local_date: getManilaLocalDate(nowIso),
+					created_at: nowIso,
+					description,
+					category: expenseState.category,
+					source: expenseState.source,
+					amount: Number(amount.toFixed(2)),
+					device_name: settings.cfDeviceName || "Owner Phone",
+				};
+
+				expenses.unshift(expRecord);
+				persistExpenses();
+				enqueueOutbox("POST", "/api/expenses", expRecord);
+
+				playChime("success");
+				expenseState.amountStr = "";
+				document.getElementById("expenseAmountDisplay").textContent =
+					"₱0";
+				document.getElementById("expenseDescriptionInput").value = "";
+				renderExpensesView();
+				showToast(
+					`Expense Saved • ${formatCurrency(expRecord.amount)}`
+				);
+			}
+
+			function renderExpensesView() {
+				renderExpenseCategories();
+				selectExpenseSource(expenseState.source);
+
+				const dateFilter =
+					document.getElementById("expenseDateFilter").value;
+				const filtered = dateFilter
+					? expenses.filter((e) => e.local_date === dateFilter)
+					: expenses;
+				const filteredTotal = filtered.reduce(
+					(sum, e) => sum + e.amount,
+					0
+				);
+				document.getElementById("todayExpenseBadge").textContent =
+					formatCurrency(filteredTotal);
+
+				const listEl = document.getElementById("expenseHistoryList");
+				if (filtered.length === 0) {
+					listEl.innerHTML = `<div class="py-10 text-center text-xs font-medium text-slate-400 bg-lavender-50/70 rounded-2xl border border-dashed border-purple-200">No expenses recorded for this date.</div>`;
+					return;
+				}
+
+				listEl.innerHTML = filtered
+					.map((exp) => {
+						const dt = new Date(exp.created_at);
+						const timeFormatted =
+							dt.toLocaleDateString("en-US", {
+								timeZone: "Asia/Manila",
+								month: "short",
+								day: "numeric",
+							}) +
+							" • " +
+							dt.toLocaleTimeString("en-US", {
+								timeZone: "Asia/Manila",
+								hour: "numeric",
+								minute: "2-digit",
+								hour12: true,
+							});
+						return `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-lavender-50/70 border border-purple-100">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800 text-[11px] font-extrabold">${escapeHtml(
+					exp.category
+				)}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 text-[11px] font-bold">${escapeHtml(
+					exp.source
+				)}</span>
+                <span class="text-[11px] text-slate-400 font-medium">${timeFormatted}</span>
+              </div>
+              <div class="text-xs sm:text-sm font-bold text-indigo-950 truncate mt-1">${escapeHtml(
+					exp.description
+				)}</div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="text-sm sm:text-base font-black text-pink-600 tabular-nums">-${formatCurrency(
+					exp.amount
+				)}</span>
+              <button type="button" onclick="deleteExpense('${
+					exp.id
+				}')" title="Delete expense"
+                class="w-8 h-8 rounded-xl bg-white hover:bg-rose-100 text-slate-400 hover:text-rose-600 border border-slate-200 text-xs font-bold">✕</button>
+            </div>
+          </div>
+        `;
+					})
+					.join("");
+			}
+
+			function deleteExpense(id) {
+				if (pendingVoidId === id && pendingVoidType === "expense") {
+					expenses = expenses.filter((e) => e.id !== id);
+					pendingVoidId = null;
+					pendingVoidType = null;
+					persistExpenses();
+					enqueueOutbox(
+						"DELETE",
+						`/api/expenses/${encodeURIComponent(id)}`
+					);
+					renderExpensesView();
+					renderReports();
+					showToast("Expense deleted.");
+				} else {
+					pendingVoidId = id;
+					pendingVoidType = "expense";
+					showToast("Tap again within 3s to confirm delete.");
+					setTimeout(() => {
+						if (pendingVoidId === id) {
+							pendingVoidId = null;
+							pendingVoidType = null;
+							if (activeAdminTab === "reports") renderReports();
+						}
+					}, 3000);
+				}
+			}
+
+			// =========================================================================
+			// ADMIN TAB 3: DAILY LOG, PROFIT & AUDIT LOG
+			// =========================================================================
+			function setReportDateToday() {
+				document.getElementById("reportDateFilter").value =
+					getManilaLocalDate();
+				renderReports();
+			}
+
+			function setReportDateAll() {
+				document.getElementById("reportDateFilter").value = "";
+				renderReports();
+			}
+
+			function renderReports() {
+				const filterDate =
+					document.getElementById("reportDateFilter").value;
+
+				const filteredSales = filterDate
+					? sales.filter((s) => s.local_date === filterDate)
+					: sales;
+				const filteredExpenses = filterDate
+					? expenses.filter((e) => e.local_date === filterDate)
+					: expenses;
+				const filteredAudit = filterDate
+					? auditLogs.filter((a) => a.local_date === filterDate)
+					: auditLogs;
+
+				const validSales = filteredSales.filter((s) => !s.voided);
+				const grossSales = validSales.reduce(
+					(sum, s) => sum + s.total,
+					0
+				);
+				const totalExpenses = filteredExpenses.reduce(
+					(sum, e) => sum + e.amount,
+					0
+				);
+				const netProfit = grossSales - totalExpenses;
+
+				const cashSalesList = validSales.filter(
+					(s) => s.payment_method === "Cash"
+				);
+				const gcashSalesList = validSales.filter(
+					(s) => s.payment_method === "GCash"
+				);
+				const bankSalesList = validSales.filter(
+					(s) => s.payment_method === "Bank QR"
+				);
+
+				const cashSalesTotal = cashSalesList.reduce(
+					(sum, s) => sum + s.total,
+					0
+				);
+				const gcashSalesTotal = gcashSalesList.reduce(
+					(sum, s) => sum + s.total,
+					0
+				);
+				const bankSalesTotal = bankSalesList.reduce(
+					(sum, s) => sum + s.total,
+					0
+				);
+
+				const cashDrawerExpenses = filteredExpenses
+					.filter((e) => e.source === "Cash Drawer")
+					.reduce((sum, e) => sum + e.amount, 0);
+				const expectedCashInDrawer =
+					cashSalesTotal - cashDrawerExpenses;
+
+				document.getElementById("kpiGrossSales").textContent =
+					formatCurrency(grossSales);
+				document.getElementById("kpiGrossSub").textContent = `${
+					validSales.length
+				} completed ${validSales.length === 1 ? "order" : "orders"}`;
+				document.getElementById("kpiTotalExpenses").textContent =
+					formatCurrency(totalExpenses);
+				document.getElementById("kpiExpenseCount").textContent = `${
+					filteredExpenses.length
+				} expense ${
+					filteredExpenses.length === 1 ? "entry" : "entries"
+				}`;
+				document.getElementById("kpiNetProfit").textContent =
+					formatCurrency(netProfit);
+				document.getElementById("kpiExpectedCash").textContent =
+					formatCurrency(expectedCashInDrawer);
+
+				document.getElementById("breakdownCashTotal").textContent =
+					formatCurrency(cashSalesTotal);
+				document.getElementById("breakdownCashCount").textContent = `${
+					cashSalesList.length
+				} ${cashSalesList.length === 1 ? "order" : "orders"}`;
+				document.getElementById("breakdownGcashTotal").textContent =
+					formatCurrency(gcashSalesTotal);
+				document.getElementById("breakdownGcashCount").textContent = `${
+					gcashSalesList.length
+				} ${gcashSalesList.length === 1 ? "order" : "orders"}`;
+				document.getElementById("breakdownBankTotal").textContent =
+					formatCurrency(bankSalesTotal);
+				document.getElementById("breakdownBankCount").textContent = `${
+					bankSalesList.length
+				} ${bankSalesList.length === 1 ? "order" : "orders"}`;
+				document.getElementById("subtabAuditCount").textContent =
+					filteredAudit.length;
+
+				// 1. Sales Table
+				const salesTbody = document.getElementById("salesLogTableBody");
+				if (filteredSales.length === 0) {
+					salesTbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs font-medium text-slate-400">No sales recorded for the selected date.</td></tr>`;
+				} else {
+					salesTbody.innerHTML = filteredSales
+						.map((s) => {
+							const dt = new Date(s.created_at);
+							const timeStr =
+								dt.toLocaleDateString("en-US", {
+									timeZone: "Asia/Manila",
+									month: "short",
+									day: "numeric",
+								}) +
+								" " +
+								dt.toLocaleTimeString("en-US", {
+									timeZone: "Asia/Manila",
+									hour: "numeric",
+									minute: "2-digit",
+									hour12: true,
+								});
+							const itemsArr = Array.isArray(s.items)
+								? s.items
+								: [];
+							const itemsPreview = itemsArr
+								.map((amt) => formatCompactPeso(String(amt)))
+								.join(" + ");
+							const isPending =
+								pendingVoidId === s.id &&
+								pendingVoidType === "sale";
+
+							return `
+            <tr class="${
+				s.voided
+					? "opacity-45 bg-slate-50 line-through"
+					: "hover:bg-purple-50/40"
+			}">
+              <td class="py-3 px-4 whitespace-nowrap text-slate-500 font-medium">${timeStr}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-[11px] font-bold text-slate-500">${escapeHtml(
+					s.device_name || "—"
+				)}</td>
+              <td class="py-3 px-4 font-semibold text-indigo-950">${
+					itemsArr.length
+				} ${
+								itemsArr.length === 1 ? "item" : "items"
+							} (${itemsPreview})</td>
+              <td class="py-3 px-4 whitespace-nowrap text-pink-600 font-bold">${
+					s.discount_amount > 0
+						? `-${formatCurrency(s.discount_amount)}`
+						: "—"
+				}</td>
+              <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-700">${escapeHtml(
+					s.payment_method
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-right font-black text-emerald-700 tabular-nums">${formatCurrency(
+					s.total
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-right text-slate-500 tabular-nums">${formatCurrency(
+					s.amount_rendered
+				)} / ${formatCurrency(s.change_due)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-right">
+                ${
+					s.voided
+						? '<span class="text-[11px] font-bold text-slate-400">Voided</span>'
+						: `
+                  <button type="button" onclick="triggerVoidSale('${s.id}')"
+                    class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold transition ${
+						isPending
+							? "bg-rose-600 text-white animate-pulse"
+							: "bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
+					}">${isPending ? "Confirm Void?" : "Void"}</button>
+                `
+				}
+              </td>
+            </tr>
+          `;
+						})
+						.join("");
+				}
+
+				// 2. Expenses Table
+				const expTbody = document.getElementById(
+					"expensesLogTableBody"
+				);
+				if (filteredExpenses.length === 0) {
+					expTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs font-medium text-slate-400">No expenses recorded for the selected date.</td></tr>`;
+				} else {
+					expTbody.innerHTML = filteredExpenses
+						.map((e) => {
+							const dt = new Date(e.created_at);
+							const timeStr =
+								dt.toLocaleDateString("en-US", {
+									timeZone: "Asia/Manila",
+									month: "short",
+									day: "numeric",
+								}) +
+								" " +
+								dt.toLocaleTimeString("en-US", {
+									timeZone: "Asia/Manila",
+									hour: "numeric",
+									minute: "2-digit",
+									hour12: true,
+								});
+							const isPending =
+								pendingVoidId === e.id &&
+								pendingVoidType === "expense";
+							return `
+            <tr class="hover:bg-pink-50/40">
+              <td class="py-3 px-4 whitespace-nowrap text-slate-500 font-medium">${timeStr}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-[11px] font-bold text-slate-500">${escapeHtml(
+					e.device_name || "—"
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-800 text-[11px] font-extrabold">${escapeHtml(
+					e.category
+				)}</span></td>
+              <td class="py-3 px-4 font-semibold text-indigo-950">${escapeHtml(
+					e.description
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-700">${escapeHtml(
+					e.source
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-right font-black text-pink-600 tabular-nums">-${formatCurrency(
+					e.amount
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-right">
+                <button type="button" onclick="deleteExpense('${e.id}')"
+                  class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold transition ${
+						isPending
+							? "bg-rose-600 text-white"
+							: "bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700"
+					}">${isPending ? "Confirm?" : "Delete"}</button>
+              </td>
+            </tr>
+          `;
+						})
+						.join("");
+				}
+
+				// 3. Audit Log Table
+				const auditTbody = document.getElementById("auditLogTableBody");
+				if (filteredAudit.length === 0) {
+					auditTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs font-medium text-slate-400">No cashier activity logged for the selected date.</td></tr>`;
+				} else {
+					auditTbody.innerHTML = filteredAudit
+						.map((a) => {
+							const dt = new Date(a.created_at);
+							const timeStr =
+								dt.toLocaleDateString("en-US", {
+									timeZone: "Asia/Manila",
+									month: "short",
+									day: "numeric",
+								}) +
+								" " +
+								dt.toLocaleTimeString("en-US", {
+									timeZone: "Asia/Manila",
+									hour: "numeric",
+									minute: "2-digit",
+									second: "2-digit",
+									hour12: true,
+								});
+							let badgeClass = "bg-slate-100 text-slate-700";
+							if (
+								a.action === "Cart Cleared" ||
+								a.action === "Failed PIN Attempt"
+							)
+								badgeClass = "bg-rose-100 text-rose-700";
+							else if (
+								a.action === "Item Removed" ||
+								a.action === "Sale Voided"
+							)
+								badgeClass = "bg-amber-100 text-amber-800";
+							else if (a.category === "discounts")
+								badgeClass = "bg-purple-100 text-purple-700";
+
+							return `
+            <tr class="hover:bg-purple-50/30">
+              <td class="py-3 px-4 whitespace-nowrap text-slate-500 font-mono text-[11px]">${timeStr}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-[11px] font-bold text-slate-600">${escapeHtml(
+					a.device_name || "—"
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${badgeClass}">${escapeHtml(
+								a.action
+							)}</span></td>
+              <td class="py-3 px-4 text-xs font-semibold text-indigo-950">${escapeHtml(
+					a.details
+				)}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-right font-bold text-slate-700 tabular-nums">${
+					a.amount > 0 ? formatCurrency(a.amount) : "—"
+				}</td>
+            </tr>
+          `;
+						})
+						.join("");
+				}
+			}
+
+			function triggerVoidSale(saleId) {
+				if (pendingVoidId === saleId && pendingVoidType === "sale") {
+					const target = sales.find((s) => s.id === saleId);
+					if (target) {
+						target.voided = true;
+						persistSales();
+						enqueueOutbox(
+							"POST",
+							`/api/sales/${encodeURIComponent(saleId)}/void`,
+							{}
+						);
+						logAuditEvent(
+							"security",
+							"Sale Voided",
+							`Voided sale ${saleId} (${formatCurrency(
+								target.total
+							)}).`,
+							target.total
+						);
+						pendingVoidId = null;
+						pendingVoidType = null;
+						renderReports();
+						showToast("Sale voided & queued to cloud.");
+					}
+				} else {
+					pendingVoidId = saleId;
+					pendingVoidType = "sale";
+					renderReports();
+					showToast('Tap "Confirm Void?" to void this sale.');
+					setTimeout(() => {
+						if (pendingVoidId === saleId) {
+							pendingVoidId = null;
+							pendingVoidType = null;
+							if (activeAdminTab === "reports") renderReports();
+						}
+					}, 3500);
+				}
+			}
+
+			function exportDailyCsv() {
+				const filterDate =
+					document.getElementById("reportDateFilter").value;
+				const filteredSales = filterDate
+					? sales.filter((s) => s.local_date === filterDate)
+					: sales;
+				const filteredExpenses = filterDate
+					? expenses.filter((e) => e.local_date === filterDate)
+					: expenses;
+
+				const lines = [
+					[
+						"Type",
+						"Local_Date",
+						"Timestamp",
+						"Device",
+						"Status",
+						"Method_or_Source",
+						"Category_or_Items",
+						"Subtotal",
+						"Discount",
+						"Net_Amount",
+						"Rendered",
+						"Change",
+					].join(","),
+				];
+
+				filteredSales.forEach((s) => {
+					const itemsArr = Array.isArray(s.items) ? s.items : [];
+					lines.push(
+						[
+							"SALE",
+							`"${s.local_date}"`,
+							`"${s.created_at}"`,
+							`"${(s.device_name || "").replace(/"/g, '""')}"`,
+							s.voided ? "VOIDED" : "COMPLETED",
+							`"${s.payment_method}"`,
+							`"${itemsArr.length} items: ${itemsArr.join(
+								" + "
+							)}"`,
+							s.subtotal.toFixed(2),
+							s.discount_amount.toFixed(2),
+							s.total.toFixed(2),
+							s.amount_rendered.toFixed(2),
+							s.change_due.toFixed(2),
+						].join(",")
+					);
+				});
+
+				filteredExpenses.forEach((e) => {
+					lines.push(
+						[
+							"EXPENSE",
+							`"${e.local_date}"`,
+							`"${e.created_at}"`,
+							`"${(e.device_name || "").replace(/"/g, '""')}"`,
+							"RECORDED",
+							`"${e.source}"`,
+							`"${e.category}: ${(e.description || "").replace(
+								/"/g,
+								'""'
+							)}"`,
+							"0.00",
+							"0.00",
+							(-e.amount).toFixed(2),
+							"0.00",
+							"0.00",
+						].join(",")
+					);
+				});
+
+				const blob = new Blob([lines.join("\n")], {
+					type: "text/csv;charset=utf-8;",
+				});
+				const url = URL.createObjectURL(blob);
+				const a = document.createElement("a");
+				a.href = url;
+				a.download = `InsideTheBox_POS_Log_${filterDate || "All"}.csv`;
+				document.body.appendChild(a);
+				a.click();
+				document.body.removeChild(a);
+				URL.revokeObjectURL(url);
+				showToast("CSV Exported!");
+			}
+
+			// =========================================================================
+			// ADMIN TAB 4: SETTINGS, QR UPLOADS & JSON BACKUP
+			// =========================================================================
+			function renderSettingsView() {
+				document.getElementById("autoLockSelect").value = String(
+					settings.autoLockMinutes ?? 5
+				);
+				document.getElementById("cfWorkerUrlInput").value =
+					settings.cfWorkerUrl || "";
+				document.getElementById("cfDeviceNameInput").value =
+					settings.cfDeviceName || "Counter iPad";
+				document.getElementById("cfDeviceRoleSelect").value =
+					settings.cfDeviceRole || "cashier";
+				document.getElementById("cfAccessKeyInput").value =
+					settings.cfAccessKey || "";
+				document.getElementById("cfAutoSyncToggle").checked =
+					settings.cfAutoSync !== false;
+
+				const roleBadge = document.getElementById(
+					"settingsCloudRoleBadge"
+				);
+				if (isCloudConfigured()) {
+					roleBadge.className =
+						"px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold";
+					roleBadge.textContent = lastCloudRoleVerified
+						? `Connected • ${lastCloudRoleVerified.toUpperCase()}`
+						: `Configured • ${settings.cfDeviceRole.toUpperCase()}`;
+				} else {
+					roleBadge.className =
+						"px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-xs font-extrabold";
+					roleBadge.textContent = "Not Connected";
+				}
+
+				document.getElementById("settingsGcashPreview").innerHTML =
+					settings.gcashQr
+						? `<img src="${settings.gcashQr}" alt="GCash QR" class="w-full h-full object-contain" />`
+						: `<span class="text-xs text-slate-400 px-2">No QR uploaded</span>`;
+
+				document.getElementById("settingsBankPreview").innerHTML =
+					settings.bankQr
+						? `<img src="${settings.bankQr}" alt="Bank QR" class="w-full h-full object-contain" />`
+						: `<span class="text-xs text-slate-400 px-2">No QR uploaded</span>`;
+
+				updateCloudStatusUI();
+			}
+
+			function updateAutoLockSetting() {
+				settings.autoLockMinutes =
+					Number(document.getElementById("autoLockSelect").value) ||
+					0;
+				persistSettings();
+				resetInactivityTimer();
+				showToast("Auto-lock timer updated.");
+			}
+
+			function uploadQrImage(event, type) {
+				const file = event.target.files && event.target.files[0];
+				if (!file) return;
+				const reader = new FileReader();
+				reader.onload = function (e) {
+					const img = new Image();
+					img.onload = function () {
+						const canvas = document.createElement("canvas");
+						const maxDim = 600;
+						let w = img.width;
+						let h = img.height;
+						if (w > maxDim || h > maxDim) {
+							if (w > h) {
+								h = Math.round((h * maxDim) / w);
+								w = maxDim;
+							} else {
+								w = Math.round((w * maxDim) / h);
+								h = maxDim;
+							}
+						}
+						canvas.width = w;
+						canvas.height = h;
+						canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+						const dataUrl = canvas.toDataURL("image/png", 0.85);
+						if (type === "gcash") settings.gcashQr = dataUrl;
+						else settings.bankQr = dataUrl;
+						persistSettings();
+						renderSettingsView();
+						playChime("success");
+						showToast(
+							`${
+								type === "gcash" ? "GCash" : "Bank"
+							} QR saved locally!`
+						);
+					};
+					img.src = e.target.result;
+				};
+				reader.readAsDataURL(file);
+			}
+
+			function removeQrImage(type) {
+				if (type === "gcash") settings.gcashQr = "";
+				if (type === "bank") settings.bankQr = "";
+				persistSettings();
+				renderSettingsView();
+				showToast("QR image removed.");
+			}
+
+			function exportFullBackup() {
+				const backup = {
+					store: "INSIDE THE BOX",
+					exportedAt: new Date().toISOString(),
+					sales,
+					expenses,
+					auditLogs,
+					settings,
+				};
+				const blob = new Blob([JSON.stringify(backup, null, 2)], {
+					type: "application/json",
+				});
+				const url = URL.createObjectURL(blob);
+				const a = document.createElement("a");
+				a.href = url;
+				a.download = `InsideTheBox_POS_Cloud_Backup_${getManilaLocalDate()}.json`;
+				document.body.appendChild(a);
+				a.click();
+				document.body.removeChild(a);
+				URL.revokeObjectURL(url);
+				showToast("JSON Backup downloaded!");
+			}
+
+			function restoreFullBackup(event) {
+				const file = event.target.files && event.target.files[0];
+				if (!file) return;
+				const reader = new FileReader();
+				reader.onload = function (e) {
+					try {
+						const parsed = JSON.parse(e.target.result);
+						if (Array.isArray(parsed.sales)) sales = parsed.sales;
+						if (Array.isArray(parsed.expenses))
+							expenses = parsed.expenses;
+						if (Array.isArray(parsed.auditLogs))
+							auditLogs = parsed.auditLogs;
+						if (
+							parsed.settings &&
+							typeof parsed.settings === "object"
+						) {
+							settings = {
+								...DEFAULT_SETTINGS,
+								...parsed.settings,
+							};
+						}
+						persistSales();
+						persistExpenses();
+						persistAudit();
+						persistSettings();
+						renderReports();
+						renderExpensesView();
+						renderSettingsView();
+						playChime("success");
+						showToast("Backup restored successfully!");
+					} catch (err) {
+						showToast("Invalid JSON backup file.");
+					}
+				};
+				reader.readAsText(file);
+			}
+
+			// =========================================================================
+			// INITIALIZATION & BACKGROUND SYNC TIMERS
+			// =========================================================================
+			window.addEventListener("online", () => {
+				updateCloudStatusUI();
+				if (settings.cfAutoSync && isCloudConfigured()) {
+					syncNow(false);
+				}
+			});
+			window.addEventListener("offline", () => {
+				updateCloudStatusUI();
+			});
+
+			window.addEventListener("DOMContentLoaded", () => {
+				loadState();
+				const todayManila = getManilaLocalDate();
+				document.getElementById("reportDateFilter").value = todayManila;
+				document.getElementById("expenseDateFilter").value =
+					todayManila;
+
+				updateLiveClock();
+				setInterval(updateLiveClock, 1000);
+				updateAuditBadges();
+				updateCloudStatusUI();
+				renderRegister();
+
+				// Retry pending outbox every 20 seconds when online
+				setInterval(() => {
+					if (
+						settings.cfAutoSync &&
+						isCloudConfigured() &&
+						navigator.onLine &&
+						outbox.length > 0
+					) {
+						flushOutbox(false);
+					}
+				}, 20000);
+
+				// Owner auto-poll cloud data every 30 seconds while unlocked on Expenses or Reports tab
+				setInterval(() => {
+					if (
+						isAdminUnlocked &&
+						settings.cfAutoSync &&
+						settings.cfDeviceRole === "owner" &&
+						isCloudConfigured() &&
+						navigator.onLine &&
+						(activeAdminTab === "expenses" ||
+							activeAdminTab === "reports")
+					) {
+						pullOwnerData(false);
+					}
+				}, 30000);
+
+				// Initial background sync if configured
+				if (
+					settings.cfAutoSync &&
+					isCloudConfigured() &&
+					navigator.onLine
+				) {
+					flushOutbox(false);
+				}
+			});
+		</script>
+	</body>
+</html>
